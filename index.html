@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Patrol Project Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Lexend:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0E4A4C; --ink2:#1D6B69; --ink3:#5E8B89;
+  --sun:#F5B700; --sun2:#FFE28A; --sunInk:#5A4200;
+  --paper:#F3F7F5; --sheet:#FFFFFF; --line:rgba(14,74,76,.08);
+  --text:#12302F; --muted:#4A6563;
+  --leaf:#23784A; --leafBg:#E3F3E9; --brick:#A8321F; --brickBg:#FBE9E5;
+  --r-s:6px; --r-m:12px;
+  --hand:"Kalam", "Comic Sans MS", cursive;
+  --sans:"Lexend", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:var(--sans);color:var(--text);font-size:16px;line-height:1.55;
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:24px 24px;}
+button,input,textarea,select{font:inherit;color:inherit}
+a{color:var(--ink)}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px;border-radius:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* top bar */
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--ink);color:#fff;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.topin{max-width:1040px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:10px 16px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff;min-width:0}
+.brand b{font-weight:800;font-size:17px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xpchip{margin-left:auto;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);border-radius:999px;padding:4px 12px 4px 6px;font-size:14px;white-space:nowrap}
+.xpchip .dot{width:24px;height:24px;border-radius:50%;background:var(--sun);color:var(--ink);display:grid;place-items:center;font-weight:800;font-size:12px}
+nav.tabs{background:var(--ink);border-top:1px solid rgba(255,255,255,.12)}
+.tabsin{max-width:1040px;margin:0 auto;display:flex;gap:2px;overflow-x:auto;padding:0 10px;scrollbar-width:none}
+.tabsin::-webkit-scrollbar{display:none}
+.tabsin a{flex:0 0 auto;display:flex;align-items:center;gap:6px;color:#CFE3E1;text-decoration:none;font-size:14px;padding:9px 10px 10px;border-bottom:3px solid transparent;font-weight:500}
+.tabsin a svg{width:18px;height:18px}
+.tabsin a[aria-current="page"]{color:#fff;border-bottom-color:var(--sun)}
+
+main{max-width:1040px;margin:0 auto;padding:20px 16px 40px;min-width:0}
+footer.foot{border-top:2px dashed rgba(14,74,76,.25);max-width:1040px;margin:0 auto;padding:14px 16px 28px;color:var(--muted);font-size:13px;text-align:center}
+
+h1,h2,h3{line-height:1.2;margin:0 0 .4em;color:var(--ink)}
+h1{font-size:clamp(28px,6vw,44px);font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(22px,4.4vw,28px);font-weight:800;letter-spacing:-.01em}
+h3{font-size:18px;font-weight:600}
+p{margin:0 0 .8em}
+.lead{font-size:17px;color:var(--muted);max-width:62ch}
+.hand{font-family:var(--hand);font-weight:400}
+.note{font-family:var(--hand);font-size:19px;color:var(--ink2);line-height:1.35}
+
+/* notebook sheet */
+.sheet{background:var(--sheet);border:1.5px solid rgba(14,74,76,.18);border-radius:var(--r-s);padding:18px;position:relative}
+.tape:before{content:"";position:absolute;top:-11px;left:24px;width:84px;height:22px;background:rgba(245,183,0,.55);transform:rotate(-3deg);border-radius:2px}
+.stack{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:999px;padding:11px 20px;font-weight:600;cursor:pointer;text-decoration:none;font-size:16px;min-height:44px}
+.btn.sun{background:var(--sun);color:#1F1700}
+.btn.sun:hover{background:#FFC61A}
+.btn.ink{background:var(--ink);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.btn.small{padding:7px 14px;min-height:36px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* HOME hero map */
+.hero{background:var(--ink);color:#fff;border-radius:var(--r-m);padding:22px 20px 14px;position:relative;overflow:hidden}
+.hero h1{color:#fff;margin-bottom:.15em}
+.hero .promise{font-family:var(--hand);font-size:clamp(19px,3.6vw,23px);color:var(--sun2);line-height:1.3;margin:0 0 2px}
+.hero .law{font-size:14px;color:#BFD8D5;margin:0}
+.hero .grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:24px 24px;pointer-events:none}
+.map{display:block;width:100%;max-width:600px;height:auto;margin:6px auto 0}
+.map .trail{fill:none;stroke:var(--sun);stroke-width:4;stroke-linecap:round;stroke-dasharray:2 11}
+.map .trailbg{fill:none;stroke:rgba(255,255,255,.12);stroke-width:14;stroke-linecap:round}
+.map .wp circle.base{fill:var(--ink);stroke:var(--sun);stroke-width:3}
+.map .wp.done circle.base{fill:var(--sun)}
+.map .wp text.num{fill:var(--sun);font:800 17px var(--sans);text-anchor:middle;dominant-baseline:central}
+.map .wp.done text.num{fill:var(--ink)}
+.map .wp text.lab{fill:#fff;font:600 13.5px var(--sans);text-anchor:middle}
+.map .wp{cursor:pointer}
+.map .wp:hover circle.base,.map .wp:focus circle.base{stroke-width:5}
+.map .flag{fill:var(--sun)}
+@media (prefers-reduced-motion:no-preference){
+  .map .trail{animation:march 1.4s ease-out both}
+  @keyframes march{from{stroke-dashoffset:260;opacity:.2}to{stroke-dashoffset:0;opacity:1}}
+}
+.nextbox{display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between;margin-top:8px;padding-top:12px;border-top:1px dashed rgba(255,255,255,.25)}
+.nextbox .hand{font-size:18px;color:#DDEDEB}
+
+.homegrid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);margin-top:18px}
+@media(min-width:820px){.homegrid{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}}
+.acts{list-style:none;margin:0;padding:0}
+.acts li{border-bottom:1px dashed rgba(14,74,76,.2)}
+.acts li:last-child{border-bottom:0}
+.acts a{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 2px;text-decoration:none;color:var(--text)}
+.acts svg{width:30px;height:30px;color:var(--ink)}
+.acts .nm{font-weight:600}
+.acts .sub{display:block;font-size:13px;color:var(--muted);font-weight:400}
+.stars{color:var(--sun);font-size:18px;letter-spacing:1px;white-space:nowrap;-webkit-text-stroke:.6px #8A6700}
+.stars .off{color:#E5ECEA;-webkit-text-stroke:.6px #9DB3B0}
+.bar{height:8px;background:#E2EBE9;border-radius:8px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--ink2);border-radius:8px}
+
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.badge{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:10px 6px;border-radius:var(--r-m);border:1.5px dashed rgba(14,74,76,.25);color:var(--muted);font-size:13px}
+.badge svg{width:48px;height:48px}
+.badge b{color:var(--text);font-size:14px}
+.badge.got{border-style:solid;border-color:var(--sun);background:#FFF8DD;color:var(--sunInk)}
+.small{font-size:13px;color:var(--muted)}
+.thai{font-size:13px;color:var(--muted)}
+
+/* LEARN */
+.steptrail{display:flex;align-items:flex-start;gap:0;margin:6px 0 18px;overflow-x:auto;padding:4px 2px 6px}
+.steptrail button{flex:1 0 64px;background:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;padding:0 2px;color:var(--ink);font-size:13px;font-weight:600}
+.steptrail button:not(:last-child):after{content:"";position:absolute;top:19px;left:calc(50% + 22px);right:calc(-50% + 22px);border-top:3px dashed var(--sun)}
+.steptrail .c{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:3px solid var(--ink);background:#fff;font-weight:800;font-size:16px}
+.steptrail .done .c{background:var(--sun);border-color:var(--sun)}
+.steptrail [aria-current="step"] .c{background:var(--ink);color:#fff;border-color:var(--ink);box-shadow:0 0 0 4px var(--sun2)}
+.stepcard{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:820px){.stepcard{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}}
+.stepnum{font-family:var(--hand);font-size:20px;color:var(--ink2)}
+.pts{margin:10px 0 0;padding:0;list-style:none;counter-reset:p}
+.pts li{position:relative;padding:8px 0 8px 34px;border-bottom:1px dashed rgba(14,74,76,.18)}
+.pts li:before{content:"";position:absolute;left:4px;top:13px;width:16px;height:16px;border:2.5px solid var(--ink2);border-radius:3px}
+.pts li:last-child{border-bottom:0}
+
+/* QUIZ */
+.qhead{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:8px}
+.dots{display:flex;gap:5px;flex-wrap:wrap}
+.dots i{width:12px;height:12px;border-radius:50%;background:#DCE6E4;border:1.5px solid #B9CCC9}
+.dots i.ok{background:var(--leaf);border-color:var(--leaf)}
+.dots i.half{background:var(--sun);border-color:#C89600}
+.dots i.no{background:var(--brick);border-color:var(--brick)}
+.dots i.cur{box-shadow:0 0 0 3px var(--sun2)}
+.tag{display:inline-block;font-family:var(--hand);font-size:17px;color:var(--ink2);margin-bottom:2px}
+.qtext{font-size:18px;font-weight:500;margin:0 0 14px;color:var(--text)}
+.opts{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.opt{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;align-items:start;text-align:left;background:#fff;border:2px solid #C5D6D3;border-radius:var(--r-m);padding:11px 12px;cursor:pointer;min-height:48px;transition:border-color .15s,background .15s}
+.opt:hover:not(:disabled){border-color:var(--ink2);background:#F6FBFA}
+.opt .k{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#E6EFED;color:var(--ink);font-weight:700;font-size:14px}
+.opt:disabled{cursor:default}
+.opt.wrong{border-color:var(--brick);background:var(--brickBg)}
+.opt.wrong .k{background:var(--brick);color:#fff}
+.opt.right{border-color:var(--leaf);background:var(--leafBg)}
+.opt.right .k{background:var(--leaf);color:#fff}
+.opt.dim{opacity:.6}
+.fb{margin-top:12px;border-radius:var(--r-m);padding:12px 14px;font-size:15px}
+.fb.hint{background:#FFF6D6;border:1.5px dashed #D9A400;color:#4A3700}
+.fb.good{background:var(--leafBg);border-left:5px solid var(--leaf)}
+.fb.bad{background:var(--brickBg);border-left:5px solid var(--brick)}
+.fb b{display:block;margin-bottom:2px}
+.qnav{display:flex;justify-content:flex-end;margin-top:12px}
+.summary{text-align:center;padding:26px 18px}
+.summary .bigstars{font-size:44px;letter-spacing:4px}
+
+/* WORDS */
+.cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(155px,1fr))}
+.flip{perspective:900px;background:none;border:0;padding:0;cursor:pointer;height:210px;text-align:left}
+.flip .in{position:relative;width:100%;height:100%;transition:transform .45s;transform-style:preserve-3d}
+.flip.on .in{transform:rotateY(180deg)}
+.flip .f,.flip .b{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:var(--r-m);padding:12px;display:flex;flex-direction:column}
+.flip .f{background:#fff;border:2px solid var(--ink);justify-content:center;align-items:center;text-align:center}
+.flip .f .w{font-size:20px;font-weight:800;color:var(--ink);line-height:1.15}
+.flip .f .pos{font-family:var(--hand);font-size:16px;color:var(--ink2)}
+.flip .f .seen{position:absolute;top:8px;right:10px;font-size:12px;color:var(--leaf);font-weight:600}
+.flip .b{background:var(--ink);color:#fff;transform:rotateY(180deg);font-size:14px;gap:6px;overflow:auto}
+.flip .b .bw{font-family:var(--hand);font-size:15px;color:var(--sun);line-height:1}
+.flip .b .g{font-weight:600;line-height:1.35}
+.flip .b .e{font-family:var(--hand);font-size:16px;color:var(--sun2);line-height:1.3}
+@media (prefers-reduced-motion:reduce){.flip .in{transition:none}}
+
+/* PLAN */
+.planwrap{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:960px){.planwrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.planwrap .pv{position:sticky;top:110px;align-self:start;max-height:calc(100vh - 130px);overflow:auto}}
+fieldset{border:0;margin:0;padding:0}
+.fld{margin-bottom:14px}
+.fld label,.fld .lbl{display:block;font-weight:600;color:var(--ink);margin-bottom:4px;font-size:15px}
+.fld .help{display:block;font-size:13px;color:var(--muted);font-weight:400;margin-top:-2px;margin-bottom:5px}
+input[type=text],textarea{width:100%;border:2px solid #C5D6D3;border-radius:var(--r-s);padding:9px 10px;background:#fff;font-size:16px}
+textarea{min-height:72px;resize:vertical;line-height:1.45}
+input[type=text]:focus,textarea:focus{border-color:var(--ink2);outline:none;box-shadow:0 0 0 3px var(--sun2)}
+.trow{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.6fr);gap:8px;margin-bottom:8px}
+.trow input{min-width:0}
+.checks{display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:560px){.checks.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:14.5px;line-height:1.35;cursor:pointer}
+.chk input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--ink);flex:0 0 auto}
+.smart{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.smart label{display:flex;align-items:center;gap:6px;border:2px solid #C5D6D3;border-radius:999px;padding:4px 10px 4px 6px;font-size:13.5px;cursor:pointer;background:#fff}
+.smart input{accent-color:var(--ink);width:18px;height:18px;margin:0}
+.smart b{color:var(--ink)}
+.ideas{display:flex;flex-wrap:wrap;gap:6px}
+.idea{border:1.5px solid var(--ink2);background:#fff;color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13.5px;cursor:pointer;text-align:left}
+.idea:hover{background:#EAF4F2}
+.saved{font-size:13px;color:var(--leaf);min-height:18px}
+.sec{border-top:2px dashed rgba(14,74,76,.2);padding-top:14px;margin-top:6px}
+.sec > .h{font-family:var(--hand);font-size:20px;color:var(--ink2);margin-bottom:6px}
+
+/* one-page preview */
+.page{background:#fff;color:#111;border:1px solid #BFCFCC;box-shadow:0 1px 0 #BFCFCC,4px 4px 0 rgba(14,74,76,.12);padding:22px 22px 16px;font-size:13.5px;line-height:1.45}
+.page h2{font-size:22px;margin:0;color:var(--ink)}
+.page .meta{font-size:12px;color:#444;margin:2px 0 10px}
+.page .pg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 16px}
+.page .blk{border-top:1.5px solid var(--ink);padding-top:4px;min-width:0}
+.page .blk.full{grid-column:1/-1}
+.page .blk h4{margin:0 0 2px;font-size:12px;color:var(--ink);font-weight:700}
+.page .blk p,.page .blk ul{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.page .blk ul{padding-left:16px}
+.page .empty{color:#8A9A98;font-style:italic}
+.page .pfoot{margin-top:12px;border-top:1px dashed #999;padding-top:6px;font-size:11px;color:#555;text-align:center}
+@media(max-width:520px){.page{padding:16px 14px}.page .pg{grid-template-columns:minmax(0,1fr)}}
+
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:10px 18px;font-weight:500;z-index:50;box-shadow:0 4px 18px rgba(0,0,0,.2);max-width:calc(100vw - 32px);text-align:center;font-size:15px}
+.toast b{color:var(--sun)}
+.copybox{margin-top:10px}
+.copybox textarea{min-height:140px;font-size:13px}
+
+#printRoot{display:none}
+@media print{
+  @page{size:A4;margin:12mm}
+  body{background:#fff}
+  body > *:not(#printRoot){display:none !important}
+  #printRoot{display:block}
+  #printRoot .page{border:0;box-shadow:none;padding:0;font-size:10.5pt;line-height:1.35}
+  #printRoot .page h2{font-size:18pt}
+  #printRoot .blk.full ul{columns:2;column-gap:16px}
+  #printRoot .page .pg{grid-template-columns:1fr 1fr}
+  #printRoot .blk{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="topin">
+    <a class="brand" href="#home" aria-label="Patrol Project Planner, home">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="#F5B700" stroke-width="2.5"/><path d="M16 5 L19 16 L16 27 L13 16 Z" fill="#F5B700"/><circle cx="16" cy="16" r="2.4" fill="#0E4A4C"/></svg>
+      <b>Patrol Project Planner</b>
+    </a>
+    <div class="xpchip" id="xpchip" aria-live="polite"><span class="dot">XP</span><span id="xpnum">0</span></div>
+  </div>
+  <nav class="tabs" aria-label="Sections"><div class="tabsin" id="tabs"></div></nav>
+</header>
+<main id="app" tabindex="-1"></main>
+<footer class="foot">M3 Girl Guides - Community service project - T.Chris</footer>
+<div id="printRoot" aria-hidden="true"></div>
+<div id="toastHost"></div>
+
+<script>
+"use strict";
+/* ============ CONTENT (reviewer: every question is here) ============
+   Each MCQ: q = stem, o = options in authored order, a = index of the key in o,
+   hint = shown after a wrong first try, why = feedback (max 35 words).
+   Options are shuffled at runtime. */
+const DATA = {
+ "steps": [
+  {
+   "id": "investigate",
+   "n": 1,
+   "name": "Investigate",
+   "q": "Who needs help, and how do we know?",
+   "pts": [
+    "Look: walk the area with your teacher and take notes.",
+    "Ask: a short survey or interview, only with your teacher’s OK.",
+    "Listen: what do people say they need?",
+    "Need + evidence = a good start."
+   ]
+  },
+  {
+   "id": "plan",
+   "n": 2,
+   "name": "Plan",
+   "q": "What exactly will we do?",
+   "pts": [
+    "Write a SMART goal: Specific, Measurable, Achievable, Relevant, Time-bound.",
+    "Example: “By 20 January, our patrol will collect 120 children’s books in good condition for the community centre’s reading corner.”",
+    "Give everyone a role, and list materials and budget. Students never handle money without a teacher.",
+    "Get permission from school and parents, and plan for safety."
+   ]
+  },
+  {
+   "id": "act",
+   "n": 3,
+   "name": "Act",
+   "q": "How do we do it safely, as a team?",
+   "pts": [
+    "A teacher or adult leader is always with us. Stay away from water and roads.",
+    "Never work alone: stay with your buddy. Bring gloves, a hat, water and a first-aid kit.",
+    "Do not touch broken glass or needles: tell the adult. Wash your hands afterwards.",
+    "Keep evidence: a count sheet, and photos only with permission."
+   ]
+  },
+  {
+   "id": "reflect",
+   "n": 4,
+   "name": "Reflect",
+   "q": "What did we learn?",
+   "pts": [
+    "What went well?",
+    "What would we change next time?",
+    "What did we learn about our community, and about ourselves?",
+    "Reflection happens at every step too, not only at the end."
+   ]
+  },
+  {
+   "id": "demonstrate",
+   "n": 5,
+   "name": "Demonstrate",
+   "q": "Who should know about it?",
+   "pts": [
+    "Show and share what you did and learned: a poster or an assembly talk.",
+    "Thank partners and beneficiaries.",
+    "Plan how the project can continue, so it is sustainable.",
+    "The teacher, not students, posts online. No beneficiary names or faces online."
+   ]
+  }
+ ],
+ "words": [
+  {
+   "w": "volunteer",
+   "pos": "noun / verb",
+   "gloss": "(n) a person who chooses to help without pay; (v) to offer to help without pay",
+   "ex": "Ploy volunteers at the library every Saturday."
+  },
+  {
+   "w": "community",
+   "pos": "noun",
+   "gloss": "a group of people who live in the same area or share the same place, such as a school",
+   "ex": "Our school community includes students, teachers and families."
+  },
+  {
+   "w": "need",
+   "pos": "noun",
+   "gloss": "something people must have but do not have yet",
+   "ex": "The survey showed a need for more shade at the bus stop."
+  },
+  {
+   "w": "survey",
+   "pos": "noun",
+   "gloss": "a set of questions you ask many people",
+   "ex": "We did a survey of 40 neighbours."
+  },
+  {
+   "w": "beneficiary",
+   "pos": "noun",
+   "gloss": "the person or group who gets help from a project",
+   "ex": "The beneficiaries were children at the community centre."
+  },
+  {
+   "w": "goal",
+   "pos": "noun",
+   "gloss": "what you plan to achieve",
+   "ex": "Our goal is to collect 120 books by 20 January."
+  },
+  {
+   "w": "donation",
+   "pos": "noun",
+   "gloss": "money or things you give to help",
+   "ex": "We sorted the donations into boxes."
+  },
+  {
+   "w": "raise awareness",
+   "pos": "verb phrase",
+   "gloss": "help more people know about a problem",
+   "ex": "Our posters raised awareness of plastic waste."
+  },
+  {
+   "w": "collaborate",
+   "pos": "verb",
+   "gloss": "work together with other people to do something",
+   "ex": "Two patrols collaborated on the clean-up."
+  },
+  {
+   "w": "sustainable",
+   "pos": "adjective",
+   "gloss": "able to continue for a long time",
+   "ex": "A recycling bin by the gate is more sustainable than one clean-up day."
+  },
+  {
+   "w": "reflect",
+   "pos": "verb",
+   "gloss": "think carefully about what happened and what you learned",
+   "ex": "After the visit, we reflected in our journals."
+  },
+  {
+   "w": "evidence",
+   "pos": "noun",
+   "gloss": "facts or things that show something is true",
+   "ex": "Photos and a count sheet are evidence of our results."
+  }
+ ],
+ "learn": [
+  {
+   "id": "L1",
+   "step": "investigate",
+   "q": "Mint’s patrol thinks the soi behind school needs more bins. What should they do in Step 1?",
+   "o": [
+    "Count the litter and ask the neighbours what they think",
+    "Buy ten new bins and put them out along the soi on Saturday",
+    "Make posters telling people to stop dropping litter",
+    "Write in their journals about what went well and why"
+   ],
+   "a": 0,
+   "hint": "Step 1 asks: how do we know there is a need?",
+   "why": "Investigating means collecting evidence of the need, by looking and asking people, before you spend money or make posters."
+  },
+  {
+   "id": "L2",
+   "step": "plan",
+   "q": "Which part of a project plan says who does which job?",
+   "o": [
+    "budget",
+    "beneficiaries",
+    "roles",
+    "evidence"
+   ],
+   "a": 2,
+   "hint": "Think about the people inside your own patrol and their jobs on the day.",
+   "why": "Roles say who does what, for example leader, timekeeper or photographer. A budget is about money; beneficiaries are the people you help."
+  },
+  {
+   "id": "L3",
+   "step": "act",
+   "q": "During a park clean-up, Fah finds broken glass under a bench. What should she do?",
+   "o": [
+    "Pick it up carefully, because she is wearing thick gloves",
+    "Kick it further under the bench so nobody steps on it",
+    "Leave it there and tell the adult leader straight away",
+    "Put it in the rubbish bag with the plastic bottles"
+   ],
+   "a": 2,
+   "hint": "Look at the Step 3 safety rule about sharp things.",
+   "why": "Guides never touch broken glass or needles, even with gloves. The adult leader deals with it safely."
+  },
+  {
+   "id": "L4",
+   "step": "reflect",
+   "q": "Which question is a reflection question?",
+   "o": [
+    "How many bags of litter can we carry?",
+    "What would we do differently next time?",
+    "Which shop near school sells the cheapest gloves?",
+    "What time should we meet on Saturday?"
+   ],
+   "a": 1,
+   "hint": "Three of these questions help you get ready for the day. Which one is different?",
+   "why": "Reflecting means thinking about what happened and what you learned. The other questions are about planning or doing the project."
+  },
+  {
+   "id": "L5",
+   "step": "demonstrate",
+   "q": "Praew’s patrol has finished a book drive. Which is the best way to demonstrate the project?",
+   "o": [
+    "Put the children’s names and addresses on the school page",
+    "Show the results on a poster and thank the partners",
+    "Keep the count sheet in a drawer so nobody copies the idea",
+    "Start a new project at once without telling anyone"
+   ],
+   "a": 1,
+   "hint": "Who should know about the project, and what must stay private?",
+   "why": "Demonstrating means sharing results and thanking partners, without personal details. Hiding the results or skipping the sharing misses the step."
+  }
+ ],
+ "match": [
+  {
+   "id": "W1",
+   "q": "A person who chooses to help without pay.",
+   "o": [
+    "volunteer",
+    "beneficiary",
+    "community",
+    "donation"
+   ],
+   "a": 0,
+   "hint": "Think about who does the work, not who receives the help.",
+   "why": "A volunteer gives time and work for free. A beneficiary is the person who receives the help."
+  },
+  {
+   "id": "W2",
+   "q": "A group of people who live in the same area or share the same place, such as a school.",
+   "o": [
+    "beneficiary",
+    "community",
+    "survey",
+    "donation"
+   ],
+   "a": 1,
+   "hint": "This word means a whole group of people in one place.",
+   "why": "A community is all the people in an area. Beneficiaries are only the people a project helps."
+  },
+  {
+   "id": "W3",
+   "q": "Something people must have but do not have yet.",
+   "o": [
+    "need",
+    "goal",
+    "evidence",
+    "survey"
+   ],
+   "a": 0,
+   "hint": "You find this in Step 1, before you write your goal.",
+   "why": "A need is something people must have but lack. A goal is what you plan to achieve about it, and evidence shows the need is real."
+  },
+  {
+   "id": "W4",
+   "q": "A set of questions you ask many people.",
+   "o": [
+    "evidence",
+    "survey",
+    "need",
+    "goal"
+   ],
+   "a": 1,
+   "hint": "You can do this on paper or with an online form.",
+   "why": "A survey is a list of questions for many people. Its answers can become evidence of a need."
+  },
+  {
+   "id": "W5",
+   "q": "The person or group who gets help from a project.",
+   "o": [
+    "volunteer",
+    "community",
+    "beneficiary",
+    "raise awareness"
+   ],
+   "a": 2,
+   "hint": "This word is about receiving help, not giving it.",
+   "why": "The beneficiary benefits, or gets help. Volunteers give the help."
+  },
+  {
+   "id": "W6",
+   "q": "What you plan to achieve.",
+   "o": [
+    "need",
+    "reflect",
+    "evidence",
+    "goal"
+   ],
+   "a": 3,
+   "hint": "It looks forward, like a finish line for your project.",
+   "why": "A goal is the result you plan for, such as 120 books by 20 January. A need is the problem behind it."
+  },
+  {
+   "id": "W7",
+   "q": "Money or things you give to help.",
+   "o": [
+    "evidence",
+    "volunteer",
+    "goal",
+    "donation"
+   ],
+   "a": 3,
+   "hint": "Boxes of books for a community centre are an example.",
+   "why": "A donation is something given, like books, toys or money. A volunteer gives time instead."
+  },
+  {
+   "id": "W8",
+   "q": "Help more people know about a problem.",
+   "o": [
+    "collaborate",
+    "raise awareness",
+    "reflect",
+    "volunteer"
+   ],
+   "a": 1,
+   "hint": "Posters and short videos often do this.",
+   "why": "To raise awareness is to make people know about a problem, for example plastic waste."
+  },
+  {
+   "id": "W9",
+   "q": "Work together with other people to do something.",
+   "o": [
+    "collaborate",
+    "reflect",
+    "volunteer",
+    "raise awareness"
+   ],
+   "a": 0,
+   "hint": "Two patrols doing one clean-up do this.",
+   "why": "Collaborate means work together. Col- means together, and labour means work."
+  },
+  {
+   "id": "W10",
+   "q": "Able to continue for a long time.",
+   "o": [
+    "evidence",
+    "collaborate",
+    "sustainable",
+    "raise awareness"
+   ],
+   "a": 2,
+   "hint": "Think of a project that does not stop after one day.",
+   "why": "Sustainable means it can keep going, like a weekly recycling station rather than one clean-up day."
+  },
+  {
+   "id": "W11",
+   "q": "Think carefully about what happened and what you learned.",
+   "o": [
+    "collaborate",
+    "survey",
+    "reflect",
+    "raise awareness"
+   ],
+   "a": 2,
+   "hint": "Guides often do this in a journal.",
+   "why": "To reflect is to look back and think. It is Step 4 of the project cycle."
+  },
+  {
+   "id": "W12",
+   "q": "Facts or things that show something is true.",
+   "o": [
+    "donation",
+    "community",
+    "sustainable",
+    "evidence"
+   ],
+   "a": 3,
+   "hint": "Photos and a count sheet are examples.",
+   "why": "Evidence is proof, such as survey results, a count sheet or photos."
+  }
+ ],
+ "detective": [
+  {
+   "id": "D1",
+   "tag": "Pick the first step",
+   "q": "Pupils at the primary school next door say their library has very few English books. What is the best first step?",
+   "o": [
+    "Ask the librarian which kinds of books the children need",
+    "Collect any old books from home and drop them off tomorrow",
+    "Make a video about the joy of reading for the school page",
+    "Ask parents to send money so we can buy books online tonight"
+   ],
+   "a": 0,
+   "hint": "Which step of the cycle comes first, and what does it need?",
+   "why": "Investigate first: the librarian knows the real need. Old books may be the wrong kind, and students never handle money without a teacher."
+  },
+  {
+   "id": "D2",
+   "tag": "Find the real need",
+   "q": "Nam’s patrol surveyed 30 people at a bus stop near school. 24 said “It’s too hot, there’s no shade”, 4 said “There’s no bin” and 2 said “We need more seats”. What is the main need?",
+   "o": [
+    "a bin at the bus stop",
+    "shade at the bus stop",
+    "more seats at the bus stop",
+    "a faster bus service"
+   ],
+   "a": 1,
+   "hint": "Look at the numbers. What did most people say?",
+   "why": "Most people (24 of 30) said shade. Evidence from a survey shows which need matters most to the community."
+  },
+  {
+   "id": "D3",
+   "tag": "Make the safe choice",
+   "q": "Praew wants to ask neighbours near school some survey questions about litter. What must happen first?",
+   "o": [
+    "Knock on doors alone after school to save some time",
+    "Get her teacher’s OK and plan the questions together",
+    "Ask each neighbour for a phone number and address",
+    "Send the questions to people she finds online tonight"
+   ],
+   "a": 1,
+   "hint": "Check the safety rules about surveys and working alone.",
+   "why": "Surveys and interviews happen only with the teacher’s OK, never alone, and without collecting personal details."
+  },
+  {
+   "id": "D4",
+   "tag": "Choose the best project",
+   "q": "Ice’s school throws lots of plastic bottles into the general bin. Which project is the most sustainable?",
+   "o": [
+    "One big clean-up day on a Saturday morning in March",
+    "A one-day poster competition about plastic",
+    "A morning when each class collects bottles",
+    "A recycling station that a club empties every week"
+   ],
+   "a": 3,
+   "hint": "Sustainable means it can continue for a long time.",
+   "why": "A recycling station that someone looks after every week keeps working after the patrol finishes. The others happen once."
+  },
+  {
+   "id": "D5",
+   "tag": "Name the step",
+   "q": "Jane’s patrol has finished reading buddies with Prathom 2 pupils. Now they write about what went well and what they would change. Which step is this?",
+   "o": [
+    "Reflect",
+    "Investigate",
+    "Plan",
+    "Demonstrate"
+   ],
+   "a": 0,
+   "hint": "The activity is over, but the patrol has not shared anything yet. Where are they in the cycle?",
+   "why": "Looking back at what went well and what to change is Step 4, Reflect. Demonstrate comes next: sharing the results."
+  },
+  {
+   "id": "D6",
+   "tag": "Good deed or project?",
+   "q": "Which of these is a service project, not a one-off good deed?",
+   "o": [
+    "A patrol checks a need, then runs story-time every week",
+    "Fah helps an older neighbour carry her shopping one evening",
+    "Ploy picks up a bottle she sees on her way home from school",
+    "Praew gives her seat on the BTS to a woman with a baby"
+   ],
+   "a": 0,
+   "hint": "A good deed helps once. What does a project add?",
+   "why": "Good deeds are good too, but a project is planned by a team to meet a real need, and it continues."
+  },
+  {
+   "id": "D7",
+   "tag": "Make the safe choice",
+   "q": "A neighbour offers Nam’s patrol 2,000 baht for their book collection. What should they do?",
+   "o": [
+    "Keep it safe in Nam’s school bag until the drive ends",
+    "Spend it straight away on new books from a shop",
+    "Share it out so that each member buys some books",
+    "Thank her and ask their teacher to handle the money"
+   ],
+   "a": 3,
+   "hint": "Check the safety rule about money.",
+   "why": "Guides never collect or keep money without a teacher. The teacher can record it and spend it properly."
+  },
+  {
+   "id": "D8",
+   "tag": "Make the safe choice",
+   "q": "After story-time at a primary school, Mint’s patrol wants to share it on the school page. Which plan is safe?",
+   "o": [
+    "Post photos of each pupil with her full name and class",
+    "Post a short video of the pupils taken without asking",
+    "Give the teacher a photo of the book corner to post",
+    "Post one smiling pupil’s photo, then ask her later"
+   ],
+   "a": 2,
+   "hint": "Check the Step 5 rule about sharing online.",
+   "why": "The teacher, not students, posts online, and no beneficiary names or faces go online. A photo of the book corner is safe."
+  }
+ ],
+ "goals": [
+  {
+   "id": "G1",
+   "q": "Book collection for a community centre. Which goal is the SMARTest?",
+   "o": [
+    "Our patrol will collect as many books as possible for all the children who need them.",
+    "By 20 January, our patrol will collect one million books for every child in Thailand.",
+    "Our patrol will try very hard to become much better readers ourselves by 20 January.",
+    "By 20 January, our patrol will collect 120 children’s books for the reading corner."
+   ],
+   "a": 3,
+   "hint": "Check each goal for a number, a date, and whether a patrol could really do it.",
+   "why": "It is specific, measurable (120), achievable, relevant to the centre and time-bound. The others lack a number, are impossible or are off the point."
+  },
+  {
+   "id": "G2",
+   "q": "Park clean-up at a place your teacher chooses. Which goal is the SMARTest?",
+   "o": [
+    "We will make the park cleaner and nicer for everyone who walks along its paths soon.",
+    "On 12 December, with our teacher, we will clear litter from every park in Bangkok.",
+    "We will clean the park path with our teacher, and we hope it will look a lot better.",
+    "On 12 December, with our teacher, we will clear litter from the park’s 300 m path."
+   ],
+   "a": 3,
+   "hint": "Could a patrol finish it, and could you measure it?",
+   "why": "300 m on one date is measurable, possible and time-bound. Every park in Bangkok is not achievable; the others have no number or date."
+  },
+  {
+   "id": "G3",
+   "q": "Reading buddies for younger pupils. Which goal is the SMARTest?",
+   "o": [
+    "We will help the younger pupils at the primary school to love reading more than ever.",
+    "Every Friday until March, we will teach the Prathom 2 pupils to draw cartoon animals.",
+    "For six weeks, each of us will read with one Prathom 2 pupil for 20 minutes a week.",
+    "For six weeks, each of us will read with all 600 pupils in the primary school every day."
+   ],
+   "a": 2,
+   "hint": "Is the goal about reading? Is it possible? Can you count it?",
+   "why": "One pupil, 20 minutes, six weeks: measurable, achievable and time-bound. Drawing is not relevant, and 600 pupils every day is not achievable."
+  },
+  {
+   "id": "G4",
+   "q": "Recycling station at school. Which goal is the SMARTest?",
+   "o": [
+    "We will do something about all the plastic at our school because it is a big problem.",
+    "By the end of term, we will stop every piece of plastic waste in our school for ever.",
+    "By the end of term, we will set up one recycling station and count bottles each week.",
+    "We will set up a recycling station at some point this year and then see how it goes."
+   ],
+   "a": 2,
+   "hint": "Look for a clear time and a way to measure results.",
+   "why": "One station by the end of term, with a weekly count, is specific, measurable and time-bound. Stopping all plastic for ever is not achievable."
+  },
+  {
+   "id": "G5",
+   "q": "Clean-air (PM2.5) awareness campaign at school. Which goal is the SMARTest?",
+   "o": [
+    "We will make everybody in Bangkok understand PM2.5 and change their habits at once.",
+    "By 31 January, we will give a two-minute PM2.5 talk in each M1 classroom.",
+    "By 31 January, we will give a two-minute talk on school uniform rules in each M1 room.",
+    "We will talk about PM2.5 at school sometimes, when we are free."
+   ],
+   "a": 1,
+   "hint": "Think about the A and the R in SMART as well as the T.",
+   "why": "Short talks in every M1 classroom by 31 January are achievable, relevant and timed. All of Bangkok is not achievable, uniform rules are not relevant, and the last is vague."
+  },
+  {
+   "id": "G6",
+   "q": "Tree planting for shade. Which goal is the SMARTest?",
+   "o": [
+    "By 15 February, with the school gardener, we will plant 20 trees by the back field.",
+    "We will make our school greener and more beautiful for everyone.",
+    "By 15 February, with the school gardener, we will plant 20,000 trees by the back field.",
+    "With the school gardener, we will plant some trees by the back field when it is cooler."
+   ],
+   "a": 0,
+   "hint": "Compare the numbers and the dates carefully.",
+   "why": "20 trees by 15 February is measurable, achievable and time-bound. 20,000 trees is not achievable; the others have no number or no date."
+  }
+ ]
+};
+
+const IDEAS = [
+  {t:"Park clean-up", n:"Litter in a park your teacher chooses (away from water and roads)"},
+  {t:"Reading buddies / English story-time", n:"Younger pupils at a primary school want more reading practice"},
+  {t:"Clean-air (PM2.5) awareness", n:"Students do not know how to protect themselves on high PM2.5 days"},
+  {t:"Book or school-supplies collection", n:"A community centre needs books or school supplies (ask them what they need first)"},
+  {t:"School recycling station", n:"Plastic bottles at school go into the general bin"},
+  {t:"School garden or tree planting", n:"Our school needs more shade and green space"}
+];
+const SAFETY = [
+  "A teacher or adult leader is with us",
+  "Parents’ permission for every member",
+  "We stay away from water and roads",
+  "Nobody works alone: buddy pairs",
+  "Gloves, hats, water and a first-aid kit",
+  "We do not touch broken glass or needles: we tell the adult",
+  "We wash our hands afterwards",
+  "Students never handle money without a teacher",
+  "Surveys and interviews only with the teacher’s OK",
+  "Photos of people only with permission; the teacher posts online, with no names or faces of beneficiaries"
+];
+const REFLECT = [
+  {id:"well", q:"What went well?", help:"Think about your goal, your team and the people you helped."},
+  {id:"change", q:"What would we change next time?", help:"One or two things you would do differently, and why."},
+  {id:"community", q:"What did we learn about our community?", help:"What did you learn about the need and the people?"},
+  {id:"selves", q:"What did we learn about ourselves?", help:"New skills, feelings, or something that surprised you."}
+];
+const MODS = {
+  learn:{name:"Learn the 5 steps", sub:"5 step cards and 5 checks", items:DATA.learn},
+  match:{name:"Word Lab", sub:"12 word cards and a 12-item matching quiz", items:DATA.match},
+  detective:{name:"Need Detective", sub:"8 scenarios", items:DATA.detective},
+  goals:{name:"Goal Fixer", sub:"6 goals to choose", items:DATA.goals}
+};
+
+/* ============ STORAGE (safe in sandboxed iframes) ============ */
+const KEY = "ppp-m3-v1";
+const mem = {};
+const store = {
+  get(k){ try{ const v = window.localStorage.getItem(k); return v === null ? (k in mem ? mem[k] : null) : v; }catch(e){ return k in mem ? mem[k] : null; } },
+  set(k,v){ mem[k] = v; try{ window.localStorage.setItem(k,v); }catch(e){} }
+};
+function blank(){ return {xp:0, combo:0, ans:{}, flips:{}, best:{}, plan:{}, refl:{}, badges:{}, pos:{}, xpOnce:{}}; }
+let S = blank();
+try{ const raw = store.get(KEY); if(raw){ S = Object.assign(blank(), JSON.parse(raw)); } }catch(e){ S = blank(); }
+let saveT = null;
+function save(){ clearTimeout(saveT); saveT = setTimeout(()=>store.set(KEY, JSON.stringify(S)), 120); }
+function saveNow(){ clearTimeout(saveT); store.set(KEY, JSON.stringify(S)); }
+
+/* ============ HELPERS ============ */
+const $ = (s,el=document)=>el.querySelector(s);
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function h(html){ const t=document.createElement("template"); t.innerHTML=html.trim(); return t.content.firstElementChild; }
+function shuffle(n){ const a=[...Array(n).keys()]; for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+let toastT=null;
+function toast(html){ const host=$("#toastHost"); host.innerHTML=""; const t=h(`<div class="toast" role="status">${html}</div>`); host.appendChild(t); clearTimeout(toastT); toastT=setTimeout(()=>{host.innerHTML="";},2600); }
+function addXP(n, why){ S.xp += n; $("#xpnum").textContent = S.xp; save(); if(why) toast(`<b>+${n} XP</b> ${esc(why)}`); }
+function once(key, n, why){ if(S.xpOnce[key]) return; S.xpOnce[key]=1; addXP(n, why); }
+function starStr(n){ let s=""; for(let i=0;i<3;i++) s += i<n ? "★" : '<span class="off">★</span>'; return `<span class="stars" aria-label="${n} of 3 stars">${s}</span>`; }
+
+/* ============ ICONS (drawn in code) ============ */
+const ICON = {
+  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 20 L12 4 L21 20 Z"/><path d="M12 4 V20 M9 20 L12 13 L15 20"/></svg>',
+  learn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5 L13.2 13.2 L8.5 15.5 L10.8 10.8 Z" fill="currentColor"/></svg>',
+  match:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="12" height="15" rx="2"/><path d="M8 3 H19 a2 2 0 0 1 2 2 V17"/><path d="M6 11 H12 M6 15 H10"/></svg>',
+  detective:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M14.5 14.5 L21 21"/><path d="M7.5 10 a2.5 2.5 0 0 1 2.5 -2.5"/></svg>',
+  goals:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M12 12 L20 4 M17 4 H20 V7"/></svg>',
+  plan:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4 V2.5 H15 V4"/><path d="M8.5 10 L10 11.5 L12.5 9 M8.5 15.5 L10 17 L12.5 14.5 M14 10.5 H16 M14 16 H16"/></svg>',
+  reflect:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 4 H14 a2 2 0 0 1 2 2 V20 H6 a2 2 0 0 1 -2 -2 Z"/><path d="M8 9 H12 M8 13 H12"/><path d="M19 6 L21 8 L15 14 L13 14 L13 12 Z"/></svg>'
+};
+const TABS = [["home","Home"],["learn","Learn"],["match","Word Lab"],["detective","Need Detective"],["goals","Goal Fixer"],["plan","Plan Builder"],["reflect","Reflect"]];
+
+/* ============ PROGRESS ============ */
+function modState(m){
+  const items = MODS[m].items; let done=0, pts=0;
+  items.forEach(it=>{ const a=S.ans[it.id]; if(a&&a.done){done++; pts+=a.p||0;} });
+  const frac = pts/items.length;
+  const stars = done<items.length ? 0 : frac>=1?3 : frac>=.75?2 : frac>=.5?1 : 0;
+  return {done, total:items.length, pts, frac, complete:done===items.length, stars, best:Math.max(S.best[m]||0, stars)};
+}
+const PLAN_SECTIONS = ["project","patrol","members","need","evidence","beneficiaries","goal","timeline","materials","risks","partners","measure","share"];
+function planFilled(){
+  const p=S.plan; let n=0;
+  PLAN_SECTIONS.forEach(k=>{
+    if(k==="timeline"){ if([0,1,2].some(i=>(p["t"+i+"w"]||"").trim()||(p["t"+i+"a"]||"").trim())) n++; }
+    else if(k==="risks"){ if([0,1,2].some(i=>(p["r"+i+"r"]||"").trim())) n++; }
+    else if((p[k]||"").trim()) n++;
+  });
+  return n;
+}
+function reflFilled(){ return REFLECT.filter(r=>(S.refl[r.id]||"").trim().length>=10).length; }
+
+const BADGES = [
+  {id:"helper", name:"Helper", desc:"Answer your first question correctly", test:()=>Object.values(S.ans).some(a=>a.done&&a.p>0)},
+  {id:"trail", name:"Trail Finder", desc:"Finish all 5 Learn checks", test:()=>modState("learn").complete},
+  {id:"words", name:"Word Keeper", desc:"Open all 12 word cards and finish the matching quiz", test:()=>Object.keys(S.flips).length>=12 && modState("match").complete},
+  {id:"planner", name:"Patrol Planner", desc:"Fill in at least 11 of the 13 plan sections", test:()=>planFilled()>=11},
+  {id:"champion", name:"Community Champion", desc:"Two stars or more in every activity, a full plan and all 4 reflections", test:()=>["learn","match","detective","goals"].every(m=>(S.best[m]||0)>=2) && planFilled()>=11 && reflFilled()===4}
+];
+function badgeSVG(i, got){
+  const fill = got ? "#F5B700" : "#E3EBE9", st = got ? "#0E4A4C" : "#9DB3B0";
+  const inner = [
+    '<path d="M24 14 C20 9 13 12 15 18 C16 22 24 28 24 28 C24 28 32 22 33 18 C35 12 28 9 24 14 Z"/>',
+    '<path d="M14 31 C18 25 22 31 26 25 C29 21 32 22 34 18" fill="none" stroke-dasharray="2 4"/><circle cx="34" cy="17" r="2.5"/>',
+    '<rect x="15" y="13" width="18" height="21" rx="2" fill="none"/><path d="M19 19 H29 M19 23 H29 M19 27 H25" fill="none"/>',
+    '<rect x="16" y="13" width="16" height="21" rx="2" fill="none"/><path d="M19 20 L21 22 L25 18 M19 28 L21 30 L25 26" fill="none"/>',
+    '<path d="M24 11 L27 19 L35 19 L28.5 24 L31 32 L24 27 L17 32 L19.5 24 L13 19 L21 19 Z"/>'
+  ][i];
+  return `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="22" r="18" fill="${fill}" stroke="${st}" stroke-width="2.5"/><path d="M15 37 L12 46 L18 43 L21 47 L24 39 M33 37 L36 46 L30 43 L27 47 L24 39" fill="${fill}" stroke="${st}" stroke-width="2" stroke-linejoin="round"/><g fill="${got?'#0E4A4C':'#B6C8C5'}" stroke="${st}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${inner}</g></svg>`;
+}
+function checkBadges(){
+  BADGES.forEach(b=>{ if(!S.badges[b.id] && b.test()){ S.badges[b.id]=Date.now(); save(); setTimeout(()=>toast(`App badge earned: <b>${esc(b.name)}</b>`),900); } });
+}
+function nextStep(){
+  const L = modState("learn");
+  if(!L.complete){ const i = DATA.learn.findIndex(it=>!(S.ans[it.id]&&S.ans[it.id].done)); return {href:"#learn/"+(i+1), label:`Learn Step ${i+1}: ${DATA.steps[i].name}`}; }
+  if(Object.keys(S.flips).length<12) return {href:"#match", label:"Open the 12 word cards"};
+  for(const m of ["match","detective","goals"]){ if(!modState(m).complete) return {href:"#"+m, label: m==="match" ? "Do the matching quiz" : MODS[m].name}; }
+  if(planFilled()<11) return {href:"#plan", label:"Build your patrol plan"};
+  if(reflFilled()<4) return {href:"#reflect", label:"Reflect after your project"};
+  for(const m of ["learn","match","detective","goals"]){ if((S.best[m]||0)<2) return {href:"#"+m+(m==="learn"?"/1":""), label:"Try "+MODS[m].name+" again for two stars"}; }
+  return {href:"#plan", label:"Print your plan for your patrol"};
+}
+
+/* ============ QUESTION CARD ============ */
+function questionCard(item, opts){
+  opts = opts||{};
+  const order = shuffle(4);
+  const el = h(`<div class="qcard"></div>`);
+  function render(){
+    const st = S.ans[item.id] || {t:0, wrong:[]};
+    const done = !!st.done;
+    let html = "";
+    if(item.tag) html += `<div class="tag">${esc(item.tag)}</div>`;
+    html += `<p class="qtext" id="q-${item.id}">${esc(item.q)}</p><div class="opts" role="group" aria-labelledby="q-${item.id}">`;
+    order.forEach((oi,pos)=>{
+      let cls="opt";
+      const wasWrong = (st.wrong||[]).includes(oi);
+      if(done && oi===item.a) cls+=" right";
+      else if(wasWrong) cls+=" wrong";
+      else if(done) cls+=" dim";
+      html += `<button type="button" class="${cls}" data-oi="${oi}" ${done||wasWrong?"disabled":""}><span class="k">${"ABCD"[pos]}</span><span>${esc(item.o[oi])}</span></button>`;
+    });
+    html += `</div><div aria-live="polite">`;
+    if(!done && st.t===1) html += `<div class="fb hint"><b>Hint</b>${esc(item.hint)} Try again.</div>`;
+    if(done){
+      if(st.p===1) html += `<div class="fb good"><b>Correct, first try.</b>${esc(item.why)}</div>`;
+      else if(st.p>0) html += `<div class="fb good"><b>Correct on your second try.</b>${esc(item.why)}</div>`;
+      else html += `<div class="fb bad"><b>The answer is: ${esc(item.o[item.a])}</b>${esc(item.why)}</div>`;
+    }
+    html += `</div>`;
+    if(done && opts.onNext) html += `<div class="qnav"><button type="button" class="btn ink nextq">${esc(opts.nextLabel||"Next question")}</button></div>`;
+    el.innerHTML = html;
+    el.querySelectorAll(".opt:not(:disabled)").forEach(b=>b.addEventListener("click",()=>pick(+b.dataset.oi)));
+    const nb = el.querySelector(".nextq"); if(nb) nb.addEventListener("click", opts.onNext);
+  }
+  function pick(oi){
+    const st = S.ans[item.id] || {t:0, wrong:[]};
+    if(st.done) return;
+    st.t++;
+    if(oi===item.a){
+      st.done=true; st.p = st.t===1 ? 1 : .5;
+      let xp = st.t===1 ? 10 : 4;
+      if(st.t===1){ S.combo++; if(S.combo>=3) xp+=2; } else S.combo=0;
+      S.ans[item.id]=st; addXP(xp, st.t===1 ? (S.combo>=3?`Combo x${S.combo}`:"First try") : "Second try");
+    } else {
+      st.wrong=(st.wrong||[]).concat(oi); S.combo=0;
+      if(st.t>=2){ st.done=true; st.p=0; }
+      S.ans[item.id]=st; save();
+    }
+    render();
+    if(st.done){ if(opts.onDone) opts.onDone(); checkBadges(); const nb=el.querySelector(".nextq"); if(nb) nb.focus(); }
+    else { const f=el.querySelector(".opt:not(:disabled)"); if(f) f.focus(); }
+  }
+  el._pickPos = pos => { const b = el.querySelectorAll(".opt")[pos]; if(b && !b.disabled) b.click(); };
+  render();
+  return el;
+}
+let keyTarget = null;
+document.addEventListener("keydown", e=>{
+  if(!keyTarget || !document.body.contains(keyTarget)) return;
+  if(/INPUT|TEXTAREA/.test((e.target.tagName||""))) return;
+  const k = e.key.toLowerCase(); const m = {"1":0,"2":1,"3":2,"4":3,a:0,b:1,c:2,d:3}[k];
+  if(m!==undefined){ keyTarget._pickPos(m); e.preventDefault(); }
+  else if(e.key==="Enter"){ const nb=keyTarget.querySelector(".nextq"); if(nb && document.activeElement!==nb){ nb.click(); e.preventDefault(); } }
+});
+
+function finishModule(m){
+  const ms = modState(m);
+  if(ms.complete){
+    const old = S.best[m]||0;
+    if(ms.stars>old){ const gain=ms.stars-old; S.best[m]=ms.stars; addXP(15*gain, `${gain} new star${gain>1?"s":""}`); }
+    save(); checkBadges();
+  }
+}
+function resetModule(m){ MODS[m].items.forEach(it=>delete S.ans[it.id]); S.pos[m]=0; save(); }
+
+/* ============ VIEWS ============ */
+function viewHome(){
+  const pts=[[34,150],[110,66],[184,150],[258,66],[330,150]];
+  const d = "M"+pts.map(p=>p.join(" ")).join(" L ");
+  let curve = `M ${pts[0][0]} ${pts[0][1]}`;
+  for(let i=1;i<pts.length;i++){ const [x0,y0]=pts[i-1],[x1,y1]=pts[i]; const mx=(x0+x1)/2; curve += ` C ${mx} ${y0}, ${mx} ${y1}, ${x1} ${y1}`; }
+  const wps = DATA.steps.map((s,i)=>{
+    const done = !!(S.ans[DATA.learn[i].id]&&S.ans[DATA.learn[i].id].done);
+    const [x,y]=pts[i]; const low = y>120; const anchor = i===0?"start":i===4?"end":"middle"; const lx = i===0? x-22 : i===4? x+24 : x;
+    return `<g class="wp${done?" done":""}" tabindex="0" role="link" aria-label="Step ${s.n}: ${s.name}${done?", done":""}" data-href="#learn/${s.n}">
+      <circle class="base" cx="${x}" cy="${y}" r="19"/><text class="num" x="${x}" y="${y}">${s.n}</text>
+      <text class="lab" x="${lx}" y="${low? y+40 : y-30}" style="text-anchor:${anchor}">${s.name}</text></g>`;
+  }).join("");
+  const ns = nextStep();
+  const rows = ["learn","match","detective","goals"].map(m=>{
+    const ms=modState(m); const href = m==="learn" ? "#learn/1" : "#"+m;
+    return `<li><a href="${href}">${ICON[m]}<span><span class="nm">${MODS[m].name}</span><span class="sub">${MODS[m].sub} · ${ms.done}/${ms.total} done</span><span class="bar"><i style="width:${Math.round(100*ms.done/ms.total)}%"></i></span></span>${starStr(ms.best)}</a></li>`;
+  }).join("") +
+  `<li><a href="#plan">${ICON.plan}<span><span class="nm">Plan Builder</span><span class="sub">${planFilled()}/13 sections filled</span><span class="bar"><i style="width:${Math.round(100*planFilled()/13)}%"></i></span></span><span class="small">${planFilled()>=11?"Ready":""}</span></a></li>
+   <li><a href="#reflect">${ICON.reflect}<span><span class="nm">Reflect</span><span class="sub">${reflFilled()}/4 prompts answered</span><span class="bar"><i style="width:${25*reflFilled()}%"></i></span></span><span class="small">${reflFilled()===4?"Done":""}</span></a></li>`;
+  const badges = BADGES.map((b,i)=>{ const got=!!S.badges[b.id]; return `<div class="badge${got?" got":""}">${badgeSVG(i,got)}<b>${esc(b.name)}</b><span>${esc(b.desc)}</span></div>`; }).join("");
+  const el = h(`<div>
+    <section class="hero" aria-labelledby="ht">
+      <div class="grid"></div>
+      <h1 id="ht">From Promise to Project</h1>
+      <p class="promise">“I will help other people at all times.”</p>
+      <p class="law">Promise 2 · Law 3: a Guide’s duty is to be useful and to help others.</p>
+      <svg class="map" viewBox="0 0 366 206" role="group" aria-label="The 5-step project cycle trail">
+        <path class="trailbg" d="${curve}"/>
+        <path class="trail" d="${curve}"/>
+        ${wps}
+      </svg>
+      <div class="nextbox"><span class="hand">Your next step</span><a class="btn sun" id="nextBtn" href="${ns.href}">${esc(ns.label)}</a></div>
+    </section>
+    <div class="homegrid">
+      <section class="sheet tape" aria-labelledby="pt"><h2 id="pt">Your patrol notebook</h2>
+        <p class="small">A service project is planned by a team to meet a real need. Good deeds are good too: a project goes further.</p>
+        <ul class="acts">${rows}</ul></section>
+      <section class="sheet" aria-labelledby="bt"><h2 id="bt">App badges</h2>
+        <p class="small"><b>${S.xp}</b> XP so far. Earn badges from Helper to Community Champion.</p>
+        <div class="badges">${badges}</div></section>
+    </div>
+    <p class="small" style="margin-top:16px">Thai Scout and Guide curriculum, M3 (Royal Scout badge level): citizenship and service <span class="thai" lang="th">(หน้าที่พลเมือง: การบำเพ็ญประโยชน์)</span></p>
+  </div>`);
+  el.querySelectorAll(".wp").forEach(g=>{ const go=()=>location.hash=g.dataset.href; g.addEventListener("click",go); g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go();}}); });
+  return el;
+}
+
+function viewLearn(n){
+  n = Math.min(5, Math.max(1, n||1));
+  const s = DATA.steps[n-1], item = DATA.learn[n-1];
+  const trail = DATA.steps.map((st,i)=>{ const done=!!(S.ans[DATA.learn[i].id]&&S.ans[DATA.learn[i].id].done); return `<button type="button" class="${done?"done":""}" data-n="${i+1}" ${i+1===n?'aria-current="step"':""}><span class="c">${st.n}</span><span>${st.name}</span></button>`; }).join("");
+  const el = h(`<div>
+    <h2>The 5-step project cycle</h2>
+    <p class="lead">Investigate, Plan, Act, Reflect, Demonstrate. Read each step, then answer its check.</p>
+    <div class="steptrail" role="group" aria-label="Steps">${trail}</div>
+    <div class="stepcard">
+      <section class="sheet tape"><div class="stepnum">Step ${s.n} of 5</div><h2>${s.name}</h2><p class="note">${esc(s.q)}</p>
+        <ul class="pts">${s.pts.map(p=>`<li>${esc(p)}</li>`).join("")}</ul></section>
+      <section class="sheet" aria-label="Check"><h3>Check</h3><div id="qslot"></div></section>
+    </div>
+    <div id="learnDone"></div>
+    </div>`);
+  el.querySelectorAll(".steptrail button").forEach(b=>b.addEventListener("click",()=>location.hash="#learn/"+b.dataset.n));
+  function learnDone(){
+    const box=$("#learnDone",el); if(!modState("learn").complete){ box.innerHTML=""; return; }
+    box.innerHTML=`<div class="sheet" style="margin-top:16px"><div class="row" style="justify-content:space-between"><span>All 5 checks done. Best: ${starStr(modState("learn").best)}</span><button type="button" class="btn ghost small" id="learnAgain">Try the 5 checks again</button></div></div>`;
+    $("#learnAgain",box).addEventListener("click",()=>{ resetModule("learn"); if(location.hash==="#learn/1") route(); else location.hash="#learn/1"; });
+  }
+  const last = n===5;
+  const qc = questionCard(item, {
+    onDone:()=>{ finishModule("learn"); learnDone(); },
+    onNext:()=>{ location.hash = last ? (modState("learn").complete ? "#match" : "#learn/"+(DATA.learn.findIndex(it=>!(S.ans[it.id]&&S.ans[it.id].done))+1)) : "#learn/"+(n+1); },
+    nextLabel: last ? "Go to the next activity" : `Next: Step ${n+1}`
+  });
+  $("#qslot",el).appendChild(qc); keyTarget = qc; learnDone();
+  once("read-"+s.id, 2, null);
+  return el;
+}
+
+function quizRunner(m, host){
+  const items = MODS[m].items;
+  function current(){ let i = S.pos[m]||0; if(i>=items.length) i=items.length; return i; }
+  function draw(){
+    host.innerHTML="";
+    const i = current();
+    const dots = items.map((it,k)=>{ const a=S.ans[it.id]; let c=""; if(a&&a.done) c = a.p===1?"ok":a.p>0?"half":"no"; if(k===i) c+=" cur"; return `<i class="${c}" title="Question ${k+1}"></i>`; }).join("");
+    if(i>=items.length){
+      const ms = modState(m);
+      host.appendChild(h(`<div class="sheet summary"><div class="bigstars">${starStr(ms.stars)}</div><h3>${esc(MODS[m].name)} finished</h3>
+        <p>You scored <b>${ms.pts}</b> out of ${ms.total}. First-try answers score 1, second-try answers score ½.</p>
+        <p class="small">★ 50% · ★★ 75% · ★★★ 100%. Best so far: ${ms.best} star${ms.best===1?"":"s"}.</p>
+        <div class="row" style="justify-content:center"><button class="btn ghost" id="again">Try again</button><a class="btn sun" href="${nextStep().href}">Next step</a></div></div>`));
+      $("#again",host).addEventListener("click",()=>{ resetModule(m); draw(); });
+      keyTarget=null; return;
+    }
+    const box = h(`<div class="sheet"><div class="qhead"><span class="small">Question ${i+1} of ${items.length}</span><div class="dots" aria-hidden="true">${dots}</div></div><div class="slot"></div></div>`);
+    host.appendChild(box);
+    const qc = questionCard(items[i], {
+      onDone:()=>{ box.querySelectorAll(".dots i")[i].className = (S.ans[items[i].id].p===1?"ok":S.ans[items[i].id].p>0?"half":"no")+" cur"; if(i===items.length-1) finishModule(m); },
+      onNext:()=>{ S.pos[m]=i+1; save(); draw(); host.scrollIntoView({block:"start", behavior:"smooth"}); },
+      nextLabel: i===items.length-1 ? "See my stars" : "Next question"
+    });
+    $(".slot",box).appendChild(qc); keyTarget=qc;
+  }
+  draw();
+}
+
+function viewWords(){
+  const el = h(`<div>
+    <h2>Word Lab</h2>
+    <p class="lead">Tap each card to see its meaning and an example. Then do the matching quiz.</p>
+    <div class="cards" id="cards"></div>
+    <h2 style="margin-top:28px">Matching quiz</h2>
+    <p class="small">Read the meaning and choose the word.</p>
+    <div id="runner"></div></div>`);
+  const cards = $("#cards",el);
+  DATA.words.forEach((w,i)=>{
+    const seen = !!S.flips[w.w];
+    const b = h(`<button type="button" class="flip" aria-pressed="false" aria-label="${esc(w.w)}, ${esc(w.pos)}. Tap to turn."><div class="in">
+      <div class="f"><span class="seen">${seen?"✓ seen":""}</span><span class="w">${esc(w.w)}</span><span class="pos">${esc(w.pos)}</span></div>
+      <div class="b"><span class="bw">${esc(w.w)}</span><span class="g">${esc(w.gloss)}</span><span class="e">“${esc(w.ex)}”</span></div></div></button>`);
+    b.addEventListener("click",()=>{
+      const on = b.classList.toggle("on"); b.setAttribute("aria-pressed", on);
+      if(on){ b.setAttribute("aria-label", `${w.w}: ${w.gloss}. Example: ${w.ex}`); if(!S.flips[w.w]){ S.flips[w.w]=1; $(".seen",b).textContent="✓ seen"; addXP(2, `Word card ${Object.keys(S.flips).length}/12`); checkBadges(); } }
+    });
+    cards.appendChild(b);
+  });
+  quizRunner("match", $("#runner",el));
+  return el;
+}
+function viewQuiz(m, title, lead){
+  const el = h(`<div><h2>${title}</h2><p class="lead">${lead}</p><div id="runner"></div></div>`);
+  quizRunner(m, $("#runner",el));
+  return el;
+}
+
+/* ---- Plan Builder ---- */
+function ta(id, label, help, rows){ return `<div class="fld"><label for="f-${id}">${label}</label>${help?`<span class="help" id="h-${id}">${help}</span>`:""}<textarea id="f-${id}" data-k="${id}" rows="${rows||3}" ${help?`aria-describedby="h-${id}"`:""}></textarea></div>`; }
+function tx(id, label, help){ return `<div class="fld"><label for="f-${id}">${label}</label>${help?`<span class="help" id="h-${id}">${help}</span>`:""}<input type="text" id="f-${id}" data-k="${id}" ${help?`aria-describedby="h-${id}"`:""}></div>`; }
+function v(k){ return (S.plan[k]||"").trim(); }
+function previewHTML(){
+  const p = (k, ph)=> v(k) ? `<p>${esc(v(k))}</p>` : `<p class="empty">${ph}</p>`;
+  const tl = [0,1,2].filter(i=>v("t"+i+"w")||v("t"+i+"a")).map(i=>`<li><b>${esc(v("t"+i+"w"))}</b>${v("t"+i+"w")&&v("t"+i+"a")?": ":""}${esc(v("t"+i+"a"))}</li>`).join("");
+  const rk = [0,1,2].filter(i=>v("r"+i+"r")).map(i=>`<li>${esc(v("r"+i+"r"))}${v("r"+i+"f")?` → <i>${esc(v("r"+i+"f"))}</i>`:""}</li>`).join("");
+  const smart = "SMART".split("").filter(c=>S.plan["smart"+c]).join(" ");
+  const safe = SAFETY.filter((s,i)=>S.plan["safe"+i]);
+  return `<div class="page">
+    <h2>${v("project")?esc(v("project")):"Our service project"}</h2>
+    <div class="meta">Patrol: ${v("patrol")?esc(v("patrol")):"—"} · Patrol Project Planner</div>
+    <div class="pg">
+      <div class="blk full"><h4>Members and roles</h4>${p("members","Who is in the patrol, and what is each person’s job?")}</div>
+      <div class="blk"><h4>Community need</h4>${p("need","What is the real need?")}</div>
+      <div class="blk"><h4>Evidence (how we know)</h4>${p("evidence","Survey, count sheet, notes…")}</div>
+      <div class="blk"><h4>Beneficiaries</h4>${p("beneficiaries","Who will get help?")}</div>
+      <div class="blk"><h4>SMART goal ${smart?`<span style="font-weight:400">(${smart})</span>`:""}</h4>${p("goal","By [date], we will [number + action] for [beneficiaries].")}</div>
+      <div class="blk full"><h4>Timeline</h4>${tl?`<ul>${tl}</ul>`:`<p class="empty">Three steps with dates.</p>`}</div>
+      <div class="blk"><h4>Materials and budget</h4>${p("materials","What do we need? How much will it cost?")}</div>
+      <div class="blk"><h4>Partners and permission</h4>${p("partners","Teacher, school, parents, the centre…")}</div>
+      <div class="blk full"><h4>Risks and how we reduce them</h4>${rk?`<ul>${rk}</ul>`:`<p class="empty">Risk → how we make it safer.</p>`}</div>
+      <div class="blk"><h4>How we will measure success</h4>${p("measure","Numbers we will count.")}</div>
+      <div class="blk"><h4>How we will share</h4>${p("share","Poster, assembly talk…")}</div>
+      <div class="blk full"><h4>Safety checklist (${safe.length}/${SAFETY.length})</h4>${safe.length?`<ul>${safe.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>`:`<p class="empty">Tick the safety rules your plan follows.</p>`}</div>
+    </div>
+    <div class="pfoot">M3 Girl Guides - Community service project - T.Chris</div></div>`;
+}
+function planText(){
+  const L=[]; const add=(t,k)=>{ if(v(k)) L.push(`${t}: ${v(k)}`); };
+  L.push(`PATROL PROJECT PLAN: ${v("project")||"Our service project"}`);
+  add("Patrol","patrol"); add("Members and roles","members"); add("Need","need"); add("Evidence","evidence"); add("Beneficiaries","beneficiaries"); add("SMART goal","goal");
+  const tl=[0,1,2].filter(i=>v("t"+i+"w")||v("t"+i+"a")).map(i=>`- ${v("t"+i+"w")} ${v("t"+i+"a")}`.trim()); if(tl.length) L.push("Timeline:\n"+tl.join("\n"));
+  add("Materials and budget","materials");
+  const rk=[0,1,2].filter(i=>v("r"+i+"r")).map(i=>`- ${v("r"+i+"r")}${v("r"+i+"f")?" -> "+v("r"+i+"f"):""}`); if(rk.length) L.push("Risks and how we reduce them:\n"+rk.join("\n"));
+  add("Partners and permission","partners"); add("Measure success","measure"); add("Share","share");
+  const safe=SAFETY.filter((s,i)=>S.plan["safe"+i]); if(safe.length) L.push("Safety:\n"+safe.map(s=>"- "+s).join("\n"));
+  L.push("(M3 Girl Guides - Community service project - T.Chris)");
+  return L.join("\n");
+}
+function copyText(text, host){
+  const fallback = ()=>{ host.innerHTML = `<div class="copybox"><label class="small" for="cpy">Copying is blocked here. Select all and copy this text:</label><textarea id="cpy" readonly></textarea></div>`; const t=$("#cpy",host); t.value=text; t.focus(); t.select(); };
+  try{
+    if(navigator.clipboard && window.isSecureContext){ navigator.clipboard.writeText(text).then(()=>{ toast("Copied. Paste it into Line."); host.innerHTML=""; }, fallback); }
+    else fallback();
+  }catch(e){ fallback(); }
+}
+function doPrint(html){ $("#printRoot").innerHTML = html; try{ window.print(); }catch(e){ toast("Printing is blocked here. Open the app in a browser tab to print."); } }
+
+function viewPlan(){
+  const tl = [0,1,2].map(i=>`<div class="trow"><input type="text" data-k="t${i}w" aria-label="Timeline ${i+1}: when" placeholder="${["e.g. 5 Dec","e.g. 12 Dec","e.g. 19 Dec"][i]}"><input type="text" data-k="t${i}a" aria-label="Timeline ${i+1}: what we do" placeholder="${["Ask the centre what they need","Collect and check the books","Deliver and count"][i]}"></div>`).join("");
+  const rk = [0,1,2].map(i=>`<div class="trow"><input type="text" data-k="r${i}r" aria-label="Risk ${i+1}" placeholder="Risk ${i+1}"><input type="text" data-k="r${i}f" aria-label="How we reduce risk ${i+1}" placeholder="How we reduce it"></div>`).join("");
+  const smart = [["S","Specific"],["M","Measurable"],["A","Achievable"],["R","Relevant"],["T","Time-bound"]].map(([c,w])=>`<label><input type="checkbox" data-k="smart${c}"><b>${c}</b> ${w}</label>`).join("");
+  const safe = SAFETY.map((s,i)=>`<label class="chk"><input type="checkbox" data-k="safe${i}"><span>${esc(s)}</span></label>`).join("");
+  const ideas = IDEAS.map((d,i)=>`<button type="button" class="idea" data-i="${i}">${esc(d.t)}</button>`).join("");
+  const el = h(`<div>
+    <h2>Plan Builder</h2>
+    <p class="lead">Plan your patrol’s project together. Everything saves on this device as you type.</p>
+    <div class="planwrap">
+      <form class="sheet tape" id="planform" autocomplete="off" onsubmit="return false">
+        <div class="fld"><span class="lbl">Project ideas</span><span class="help">Tap one to start, or write your own. Ask your teacher before you choose.</span><div class="ideas">${ideas}</div></div>
+        ${tx("project","Project title","")}
+        ${tx("patrol","Patrol name","")}
+        ${ta("members","Members and roles","One per line: name – role (leader, timekeeper, safety buddy, recorder…)",4)}
+        <div class="sec"><div class="h">Step 1: Investigate</div>
+        ${ta("need","Community need","Something people must have but do not have yet.",2)}
+        ${ta("evidence","Evidence: how we know","Survey results, a count sheet, notes from your walk.",2)}
+        ${ta("beneficiaries","Beneficiaries","Who will get help from the project?",2)}</div>
+        <div class="sec"><div class="h">Step 2: Plan</div>
+        ${ta("goal","SMART goal","By [date], our patrol will [number + action] for [beneficiaries].",2)}
+        <div class="fld"><span class="lbl">Check your goal</span><div class="smart">${smart}</div></div>
+        <div class="fld"><span class="lbl">Activities timeline</span><span class="help">When, and what you will do.</span>${tl}</div>
+        ${ta("materials","Materials and budget","What you need and what it costs. Students never handle money without a teacher.",2)}
+        <div class="fld"><span class="lbl">Risks and how to reduce them</span>${rk}</div>
+        ${ta("partners","Partners and permission","Teacher or adult leader, school, parents, the place you will help.",2)}
+        <div class="fld"><span class="lbl">Safety checklist</span><div class="checks two">${safe}</div></div></div>
+        <div class="sec"><div class="h">Steps 3 to 5: Act, Reflect, Demonstrate</div>
+        ${ta("measure","How we will measure success","What will you count? e.g. books collected, pupils who joined.",2)}
+        ${ta("share","How we will share","Poster, assembly talk. The teacher posts online.",2)}</div>
+        <div class="saved" id="saved" aria-live="polite"></div>
+      </form>
+      <div class="pv">
+        <div class="row" style="margin-bottom:10px"><button type="button" class="btn sun small" id="print">Print / Save as PDF</button><button type="button" class="btn ghost small" id="copy">Copy for Line</button><button type="button" class="btn ghost small" id="clear">Clear plan</button></div>
+        <div id="copyhost"></div>
+        <div id="preview" aria-live="off">${previewHTML()}</div>
+      </div>
+    </div></div>`);
+  const form = $("#planform",el);
+  form.querySelectorAll("[data-k]").forEach(inp=>{
+    const k = inp.dataset.k;
+    if(inp.type==="checkbox") inp.checked = !!S.plan[k]; else inp.value = S.plan[k]||"";
+    inp.addEventListener(inp.type==="checkbox"?"change":"input", ()=>{
+      const before = planFilled();
+      S.plan[k] = inp.type==="checkbox" ? inp.checked : inp.value; save();
+      $("#preview",el).innerHTML = previewHTML();
+      $("#saved",el).textContent = "Saved on this device.";
+      const after = planFilled();
+      if(after>before && !S.xpOnce["plan"+after]){ S.xpOnce["plan"+after]=1; addXP(5, `Plan section ${after}/13`); }
+      checkBadges();
+    });
+  });
+  el.querySelectorAll(".idea").forEach(b=>b.addEventListener("click",()=>{
+    const d=IDEAS[+b.dataset.i];
+    const pj=$("#f-project",el), nd=$("#f-need",el);
+    pj.value=d.t; pj.dispatchEvent(new Event("input"));
+    if(!nd.value.trim()){ nd.value=d.n; nd.dispatchEvent(new Event("input")); }
+    pj.focus();
+  }));
+  $("#print",el).addEventListener("click",()=>doPrint(previewHTML()));
+  $("#copy",el).addEventListener("click",()=>copyText(planText(), $("#copyhost",el)));
+  $("#clear",el).addEventListener("click",()=>{ if(confirm("Clear the whole plan on this device?")){ S.plan={}; saveNow(); route(); } });
+  return el;
+}
+
+/* ---- Reflect ---- */
+function reflectHTML(){
+  return `<div class="page"><h2>Our reflection</h2><div class="meta">${v("project")?esc(v("project"))+" · ":""}${v("patrol")?"Patrol: "+esc(v("patrol")):""}</div>
+  <div class="pg">${REFLECT.map(r=>`<div class="blk full"><h4>${esc(r.q)}</h4>${(S.refl[r.id]||"").trim()?`<p>${esc(S.refl[r.id].trim())}</p>`:`<p class="empty">${esc(r.help)}</p>`}</div>`).join("")}</div>
+  <div class="pfoot">M3 Girl Guides - Community service project - T.Chris</div></div>`;
+}
+function viewReflect(){
+  const el = h(`<div><h2>Reflect</h2>
+    <p class="lead">After your project, think and write together. Reflection happens at every step too, so you can come back here any time.</p>
+    <div class="planwrap"><form class="sheet tape" onsubmit="return false" autocomplete="off">
+      ${REFLECT.map(r=>`<div class="fld"><label for="r-${r.id}">${esc(r.q)}</label><span class="help" id="rh-${r.id}">${esc(r.help)}</span><textarea id="r-${r.id}" data-r="${r.id}" rows="4" aria-describedby="rh-${r.id}"></textarea></div>`).join("")}
+      <div class="saved" id="rsaved" aria-live="polite"></div></form>
+      <div class="pv"><div class="row" style="margin-bottom:10px"><button type="button" class="btn sun small" id="rprint">Print / Save as PDF</button><button type="button" class="btn ghost small" id="rcopy">Copy for Line</button></div><div id="rcopyhost"></div><div id="rpreview">${reflectHTML()}</div></div>
+    </div></div>`);
+  el.querySelectorAll("[data-r]").forEach(t=>{
+    t.value = S.refl[t.dataset.r]||"";
+    t.addEventListener("input",()=>{
+      S.refl[t.dataset.r]=t.value; save();
+      $("#rpreview",el).innerHTML=reflectHTML(); $("#rsaved",el).textContent="Saved on this device.";
+      if(t.value.trim().length>=10) once("refl-"+t.dataset.r, 5, "Reflection written");
+      checkBadges();
+    });
+  });
+  $("#rprint",el).addEventListener("click",()=>doPrint(reflectHTML()));
+  $("#rcopy",el).addEventListener("click",()=>{
+    const txt = ["OUR REFLECTION"+(v("project")?": "+v("project"):"")].concat(REFLECT.filter(r=>(S.refl[r.id]||"").trim()).map(r=>`${r.q}\n${S.refl[r.id].trim()}`)).concat(["(M3 Girl Guides - Community service project - T.Chris)"]).join("\n\n");
+    copyText(txt, $("#rcopyhost",el));
+  });
+  return el;
+}
+
+/* ============ ROUTER ============ */
+function route(){
+  const raw = (location.hash||"#home").slice(1);
+  const [name, arg] = raw.split("/");
+  const tab = TABS.some(t=>t[0]===name) ? name : "home";
+  $("#tabs").innerHTML = TABS.map(([id,lab])=>`<a href="#${id==="learn"?"learn/1":id}" ${id===tab?'aria-current="page"':""}>${ICON[id]}<span>${lab}</span></a>`).join("");
+  const app = $("#app"); app.innerHTML=""; keyTarget=null;
+  let view;
+  if(tab==="learn") view = viewLearn(parseInt(arg,10));
+  else if(tab==="match") view = viewWords();
+  else if(tab==="detective") view = viewQuiz("detective","Need Detective","Read each case. Pick the first step, the real need, the best project or the safe choice.");
+  else if(tab==="goals") view = viewQuiz("goals","Goal Fixer","Each set has four goals. Choose the SMARTest one: Specific, Measurable, Achievable, Relevant, Time-bound.");
+  else if(tab==="plan") view = viewPlan();
+  else if(tab==="reflect") view = viewReflect();
+  else view = viewHome();
+  app.appendChild(view);
+  $("#xpnum").textContent = S.xp;
+  const cur = $('#tabs [aria-current="page"]'); if(cur && cur.scrollIntoView) cur.scrollIntoView({block:"nearest", inline:"nearest"});
+  window.scrollTo(0,0);
+  document.title = (tab==="home" ? "" : TABS.find(t=>t[0]===tab)[1]+" – ") + "Patrol Project Planner";
+}
+window.addEventListener("hashchange", route);
+window.addEventListener("beforeunload", saveNow);
+route();
+</script>
+</body>
+</html>
