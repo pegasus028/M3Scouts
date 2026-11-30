@@ -233,6 +233,35 @@ input[type=text]:focus,textarea:focus{border-color:var(--ink2);outline:none;box-
   #printRoot .page .pg{grid-template-columns:1fr 1fr}
   #printRoot .blk{break-inside:avoid}
 }
+
+/* ===== class game: sign-in, waiting gate, header chips (30 Nov 2026) ===== */
+.gchips{display:flex;gap:6px;align-items:center;margin-left:auto;margin-right:8px}
+.gchip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600;white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis}
+.gchip b{color:var(--sun)}
+.gchip.clock{font-variant-numeric:tabular-nums}
+.gchip.clock.low{background:#A8321F}
+@media (max-width:520px){ .gchip.nm{display:none} }
+.signin{max-width:520px;margin:28px auto;background:var(--sheet);border-radius:18px;box-shadow:0 10px 30px rgba(14,74,76,.12);padding:26px 24px;border-top:8px solid var(--sun)}
+.signin h1{font-size:28px;line-height:1.15;margin:0 0 6px;color:var(--ink)}
+.signin .hand{font-family:var(--hand);color:var(--ink2);font-size:19px;margin:0 0 18px}
+.signin label{display:block;font-weight:600;margin:14px 0 6px;color:var(--ink)}
+.signin select,.signin input{width:100%;padding:12px 14px;border:2px solid #C9D9D7;border-radius:12px;background:#fff;font-size:17px}
+.signin select:focus,.signin input:focus{border-color:var(--ink2);outline:none}
+.signin .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.signin .err{color:var(--brick);font-weight:600;min-height:1.4em;margin-top:8px}
+.signin small{color:var(--muted);display:block;margin-top:6px}
+.gate{position:fixed;inset:0;z-index:60;background:#0B3D3F;display:flex;align-items:center;justify-content:center;padding:20px}
+.gate .card{background:var(--sheet);border-radius:20px;max-width:460px;width:100%;padding:28px 24px;text-align:center;border-top:8px solid var(--sun)}
+.gate h2{margin:6px 0 8px;font-size:26px;color:var(--ink)}
+.gate p{margin:6px 0;color:var(--muted)}
+.gate .big{font-size:54px;font-weight:800;color:var(--ink);line-height:1}
+.gate .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.gate .pulse{width:64px;height:64px;margin:0 auto 6px;border-radius:50%;background:var(--sun);animation:gpulse 1.6s ease-in-out infinite}
+@keyframes gpulse{0%,100%{transform:scale(.85);opacity:.7}50%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){ .gate .pulse{animation:none} }
+.gbar{background:var(--ink);color:#fff;border-radius:14px;padding:12px 16px;margin:0 0 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.gbar b{color:var(--sun)} .gbar .sp{flex:1}
+.gbar a{color:#fff}
 </style>
 </head>
 <body>
@@ -242,6 +271,7 @@ input[type=text]:focus,textarea:focus{border-color:var(--ink2);outline:none;box-
       <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="#F5B700" stroke-width="2.5"/><path d="M16 5 L19 16 L16 27 L13 16 Z" fill="#F5B700"/><circle cx="16" cy="16" r="2.4" fill="#0E4A4C"/></svg>
       <b>Patrol Project Planner</b>
     </a>
+    <div class="gchips" id="gchips"></div>
     <div class="xpchip" id="xpchip" aria-live="polite"><span class="dot">XP</span><span id="xpnum">0</span></div>
   </div>
   <nav class="tabs" aria-label="Sections"><div class="tabsin" id="tabs"></div></nav>
@@ -251,6 +281,7 @@ input[type=text]:focus,textarea:focus{border-color:var(--ink2);outline:none;box-
 <div id="printRoot" aria-hidden="true"></div>
 <div id="toastHost"></div>
 
+<script src="config.js?v=2026-11-30a"></script>
 <script>
 "use strict";
 /* ============ CONTENT (reviewer: every question is here) ============
@@ -866,6 +897,138 @@ try{ const raw = store.get(KEY); if(raw){ S = Object.assign(blank(), JSON.parse(
 let saveT = null;
 function save(){ clearTimeout(saveT); saveT = setTimeout(()=>store.set(KEY, JSON.stringify(S)), 120); }
 function saveNow(){ clearTimeout(saveT); store.set(KEY, JSON.stringify(S)); }
+/* ============ CLASS GAME: sign-in + live leaderboard (teacher board: leaderboard.html) ============
+   Round points: first try 10 (+2 from the third first-try answer in a row), second try 5, wrong twice 0.
+   Each question scores once per round. A Reset on the board (new epoch) starts everyone again at 0. */
+const GKEY = "ppp-m3-game";
+function gblank(){ return {name:"", solo:false, epoch:"", score:0, asked:0, first:0, second:0, streak:0, bestStreak:0, seen:{}}; }
+let G = gblank();
+try{ const raw = store.get(GKEY); if(raw) G = Object.assign(gblank(), JSON.parse(raw)); }catch(e){ G = gblank(); }
+function gsave(){ store.set(GKEY, JSON.stringify(G)); }
+const API = (window.API_URL && window.API_URL.indexOf("PASTE_")!==0) ? window.API_URL : "";
+let T = {running:false, expirationMs:0, startMs:0, archived:false}, skew = 0, online = !!API, gpollT = null, lastServer = 0;
+async function gapi(body){
+  if(!API) throw new Error("no backend");
+  const r = body ? await fetch(API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(body)})
+                 : await fetch(API + (API.includes("?")?"&":"?") + "n=" + Date.now(), {cache:"no-store"});
+  const j = await r.json(); if(j && j.now) skew = j.now - Date.now(); return j;
+}
+function competing(){ return !!G.name && !G.solo; }
+function live(){ return competing() && T.running && T.expirationMs > Date.now() + skew; }
+function timeUp(){ return competing() && !!T.startMs && !live(); }
+function secsLeft(){ return Math.max(0, Math.round((T.expirationMs - (Date.now()+skew))/1000)); }
+function newEpoch(ep){
+  /* the teacher pressed Reset: fresh questions and a score of 0 */
+  G.epoch = String(ep); G.score=0; G.asked=0; G.first=0; G.second=0; G.streak=0; G.bestStreak=0; G.seen={};
+  S.ans = {}; S.pos = {}; S.combo = 0; save(); gsave();
+}
+function applyState(j){
+  if(!j || !j.ok) return;
+  lastServer = Date.now();
+  if(j.timer) T = j.timer;
+  if(j.epoch && G.epoch !== String(j.epoch)){ const first = !G.epoch; newEpoch(j.epoch); if(!first) toast("<b>New round.</b> Your teacher reset the board."); if(!first) route(); }
+}
+async function gpost(){
+  if(!competing() || !API) return;
+  try{
+    const j = await gapi({action:"score", name:G.name, epoch:G.epoch, score:G.score, asked:G.asked, first:G.first, second:G.second, bestStreak:G.bestStreak, done:Object.keys(G.seen).length});
+    if(j && j.stale){ applyState(j); }
+    else applyState(j);
+  }catch(e){ online=false; }
+}
+let wasLive = null;
+async function gpoll(){
+  clearTimeout(gpollT);
+  if(competing() && API){
+    try{ const j = await gapi(); online = true; applyState(j); }catch(e){ online = false; }
+    const l = live();
+    if(wasLive !== null && l !== wasLive){ if(l) toast("<b>Go!</b> The round has started."); route(); }
+    wasLive = l;
+  }
+  renderChips(); renderGate();
+  gpollT = setTimeout(gpoll, live() ? 12000 : 4000);
+}
+function gameAnswer(id, st){
+  /* called once when a question is finished (right, or wrong twice) */
+  if(!live() || G.seen[id]) return;
+  G.seen[id] = 1; G.asked++;
+  let pts = 0;
+  if(st.p===1){ G.first++; G.streak++; G.bestStreak = Math.max(G.bestStreak, G.streak); pts = 10 + (G.streak>=3 ? 2 : 0); }
+  else if(st.p>0){ G.second++; G.streak = 0; pts = 5; }
+  else { G.streak = 0; }
+  G.score += pts; gsave(); renderChips(); gpost();
+  toast(pts ? `<b>+${pts} points</b> ${st.p===1 ? (G.streak>=3 ? "Streak x"+G.streak : "First try") : "Second try"}` : "<b>0 points</b> Read the reason, then go on.");
+}
+function renderChips(){
+  const host = $("#gchips"); if(!host) return;
+  if(!competing()){ host.innerHTML = G.solo ? `<span class="gchip">Solo practice</span>` : ""; return; }
+  let clock = "";
+  if(live()){ const s = secsLeft(); clock = `<span class="gchip clock ${s<=30?"low":""}" id="gclock">${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}</span>`; }
+  host.innerHTML = `<span class="gchip nm" title="Signed in">${esc(G.name)}</span><span class="gchip">Points <b>${G.score}</b></span>${clock}`;
+}
+setInterval(()=>{ if(live()){ const c=$("#gclock"); const s=secsLeft(); if(c){ c.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`; c.classList.toggle("low", s<=30); } }
+  else if(wasLive){ wasLive=false; route(); } }, 1000);
+const QUIZ_TABS = ["learn","match","detective","goals"];
+function curTab(){ const n=(location.hash||"#home").slice(1).split("/")[0]; return n; }
+function renderGate(){
+  let g = $("#gate");
+  const need = competing() && QUIZ_TABS.includes(curTab()) && !live();
+  if(!need){ if(g) g.remove(); return; }
+  const html = timeUp()
+    ? `<div class="card" role="dialog" aria-modal="true" aria-labelledby="gt"><p>${esc(G.name)}</p><h2 id="gt">Time's up!</h2><div class="big">${G.score}</div><p>points · ${G.asked} questions · ${G.asked?Math.round(G.first/G.asked*100):0}% first try</p><p>Look at the board to see who won.</p><div class="row"><a class="btn sun" href="#plan">Work on our plan</a><a class="btn ghost" href="#home">Home</a></div></div>`
+    : `<div class="card" role="dialog" aria-modal="true" aria-labelledby="gt"><div class="pulse" aria-hidden="true"></div><h2 id="gt">Ready, ${esc(G.name)}!</h2><p>Wait for your teacher to start the round. The questions open when the clock starts.</p>${online?"":`<p><b>Cannot reach the board.</b> Check the Wi-Fi.</p>`}<div class="row"><a class="btn sun" href="#plan">Work on our plan meanwhile</a><a class="btn ghost" href="#home">Home</a></div></div>`;
+  if(!g){ g = h(`<div class="gate" id="gate"></div>`); document.body.appendChild(g); }
+  if(g.innerHTML !== html) g.innerHTML = html;
+}
+function viewSignIn(){
+  const el = h(`<section class="signin" aria-labelledby="si-h">
+    <h1 id="si-h">Patrol Project Planner</h1>
+    <p class="hand">Sign in to join the class leaderboard.</p>
+    <label for="selName">Choose your name</label>
+    <select id="selName"><option value="">Loading names…</option></select>
+    <div id="newWrap" hidden><label for="newName">Type your name</label>
+      <input id="newName" maxlength="24" autocomplete="off" placeholder="room + nickname, e.g. 3/4 Ploy">
+      <small>Type it once. Next time it is in the list.</small></div>
+    <div class="err" id="jerr" role="alert"></div>
+    <div class="row"><button class="btn sun" id="joinBtn" type="button">Join the game</button>
+      <button class="btn ghost" id="soloBtn" type="button">Practise on my own</button></div>
+    <small>Practising on your own keeps your points off the board.</small>
+  </section>`);
+  const sel = el.querySelector("#selName"), nw = el.querySelector("#newWrap"), inp = el.querySelector("#newName"), err = el.querySelector("#jerr");
+  function fill(names){
+    sel.innerHTML = `<option value="">— choose —</option>` + names.map(n=>`<option>${esc(n)}</option>`).join("") + `<option value="__new">I am new: type my name</option>`;
+    if(!names.length){ sel.value="__new"; nw.hidden=false; }
+  }
+  if(API) gapi().then(j=>{ applyState(j); fill((j&&j.names)||[]); }).catch(()=>{ online=false; fill([]); err.textContent="Cannot reach the board. Check the Wi-Fi, or practise on your own."; });
+  else fill([]);
+  sel.addEventListener("change", ()=>{ nw.hidden = sel.value!=="__new"; if(!nw.hidden) inp.focus(); });
+  el.querySelector("#joinBtn").addEventListener("click", async ()=>{
+    const name = (sel.value==="__new" ? inp.value : sel.value).replace(/[<>]/g,"").replace(/\s+/g," ").trim().slice(0,24);
+    if(!name){ err.textContent = sel.value==="__new" ? "Type your name first." : "Choose your name, or choose ‘I am new’."; return; }
+    if(sel.value==="__new" && [...sel.options].some(o=>o.value.toLowerCase()===name.toLowerCase())){ err.textContent = "That name is already in the list. Choose it there."; return; }
+    if(!API){ err.textContent = "The board is not connected yet. Practise on your own for now."; return; }
+    err.textContent = "Joining…";
+    try{
+      const j = await gapi({action:"register", name});
+      if(!j || !j.ok) throw new Error((j&&j.error)||"error");
+      const sameName = G.name.toLowerCase()===name.toLowerCase();
+      G.name = name; G.solo = false; if(j.epoch && G.epoch!==String(j.epoch)) newEpoch(j.epoch);
+      if(j.timer) T = j.timer;
+      if(!sameName && j.saved && j.saved.score>G.score){ G.score=j.saved.score; G.asked=j.saved.asked; G.first=j.saved.first; G.second=j.saved.second; }
+      gsave(); wasLive = live(); location.hash = "#home"; route(); gpoll();
+      if(!sameName || !G.asked) gpost();
+    }catch(e){ err.textContent = "Could not join. Check the Wi-Fi and try again."; }
+  });
+  el.querySelector("#soloBtn").addEventListener("click", ()=>{ G.solo = true; G.name = G.name||""; gsave(); location.hash="#home"; route(); renderChips(); });
+  return el;
+}
+function signOut(){ G = gblank(); gsave(); clearTimeout(gpollT); wasLive=null; location.hash="#home"; route(); }
+function gameBar(){
+  if(G.solo) return h(`<div class="gbar"><span>Solo practice: your points stay on this device.</span><span class="sp"></span><a href="#" id="gjoin">Join the class game</a></div>`);
+  const st = live() ? `Round on: <b>${Math.floor(secsLeft()/60)} min left</b>` : (timeUp() ? "Round over" : "Waiting for the teacher to start");
+  return h(`<div class="gbar"><span>Signed in as <b>${esc(G.name)}</b> · ${G.score} points</span><span>${st}</span><span class="sp"></span><a href="#" id="gout">Not you? Change name</a></div>`);
+}
+
 
 /* ============ HELPERS ============ */
 const $ = (s,el=document)=>el.querySelector(s);
@@ -874,7 +1037,7 @@ function h(html){ const t=document.createElement("template"); t.innerHTML=html.t
 function shuffle(n){ const a=[...Array(n).keys()]; for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
 let toastT=null;
 function toast(html){ const host=$("#toastHost"); host.innerHTML=""; const t=h(`<div class="toast" role="status">${html}</div>`); host.appendChild(t); clearTimeout(toastT); toastT=setTimeout(()=>{host.innerHTML="";},2600); }
-function addXP(n, why){ S.xp += n; $("#xpnum").textContent = S.xp; save(); if(why) toast(`<b>+${n} XP</b> ${esc(why)}`); }
+function addXP(n, why){ S.xp += n; $("#xpnum").textContent = S.xp; save(); if(why && !(typeof live==="function" && live())) toast(`<b>+${n} XP</b> ${esc(why)}`); }
 function once(key, n, why){ if(S.xpOnce[key]) return; S.xpOnce[key]=1; addXP(n, why); }
 function starStr(n){ let s=""; for(let i=0;i<3;i++) s += i<n ? "★" : '<span class="off">★</span>'; return `<span class="stars" aria-label="${n} of 3 stars">${s}</span>`; }
 
@@ -989,7 +1152,7 @@ function questionCard(item, opts){
       S.ans[item.id]=st; save();
     }
     render();
-    if(st.done){ if(opts.onDone) opts.onDone(); checkBadges(); const nb=el.querySelector(".nextq"); if(nb) nb.focus(); }
+    if(st.done){ gameAnswer(item.id, st); if(opts.onDone) opts.onDone(); checkBadges(); const nb=el.querySelector(".nextq"); if(nb) nb.focus(); }
     else { const f=el.querySelector(".opt:not(:disabled)"); if(f) f.focus(); }
   }
   el._pickPos = pos => { const b = el.querySelectorAll(".opt")[pos]; if(b && !b.disabled) b.click(); };
@@ -1306,6 +1469,7 @@ function route(){
   $("#tabs").innerHTML = TABS.map(([id,lab])=>`<a href="#${id==="learn"?"learn/1":id}" ${id===tab?'aria-current="page"':""}>${ICON[id]}<span>${lab}</span></a>`).join("");
   const app = $("#app"); app.innerHTML=""; keyTarget=null;
   let view;
+  if(!G.name && !G.solo){ app.appendChild(viewSignIn()); renderChips(); renderGate(); document.title="Sign in – Patrol Project Planner"; window.scrollTo(0,0); return; }
   if(tab==="learn") view = viewLearn(parseInt(arg,10));
   else if(tab==="match") view = viewWords();
   else if(tab==="detective") view = viewQuiz("detective","Need Detective","Read each case. Pick the first step, the real need, the best project or the safe choice.");
@@ -1313,7 +1477,11 @@ function route(){
   else if(tab==="plan") view = viewPlan();
   else if(tab==="reflect") view = viewReflect();
   else view = viewHome();
+  if(tab==="home"){ const gb = gameBar(); view.insertBefore(gb, view.firstChild);
+    const o=gb.querySelector("#gout"); if(o) o.addEventListener("click",e=>{e.preventDefault(); signOut();});
+    const jn=gb.querySelector("#gjoin"); if(jn) jn.addEventListener("click",e=>{e.preventDefault(); G.solo=false; gsave(); route();}); }
   app.appendChild(view);
+  renderChips(); renderGate();
   $("#xpnum").textContent = S.xp;
   const cur = $('#tabs [aria-current="page"]'); if(cur && cur.scrollIntoView) cur.scrollIntoView({block:"nearest", inline:"nearest"});
   window.scrollTo(0,0);
@@ -1322,6 +1490,7 @@ function route(){
 window.addEventListener("hashchange", route);
 window.addEventListener("beforeunload", saveNow); window.addEventListener("pagehide", saveNow); document.addEventListener("visibilitychange", ()=>{ if(document.hidden) saveNow(); });
 route();
+if(competing()) gpoll();
 </script>
 </body>
 </html>
