@@ -19,7 +19,7 @@ const post=b=>fetch(BASE+'/exec',{method:'POST',body:JSON.stringify(b)}).then(r=
   await p.goto(BASE+'/#detective'); await sleep(500);
   ok(await p.isVisible('#gate'),'quiz locked before the round'); await p.screenshot({path:SH+'/waiting.png'});
   ok(!(await p.isVisible('.qcard .opt')) || await p.isVisible('#gate'),'gate covers questions');
-  await post({action:'start',pin:'guides2026',minutes:2}); await sleep(4800);
+  await post({action:'start',pin:'test-pin',minutes:2}); await sleep(4800);
   ok(!(await p.isVisible('#gate')),'gate opens when the round starts');
   // answer: right first try on 3 questions, wrong-then-right on 1
   const ans=await p.evaluate(()=>MODS.detective.items.map(it=>it.o[it.a]));
@@ -39,11 +39,11 @@ const post=b=>fetch(BASE+'/exec',{method:'POST',body:JSON.stringify(b)}).then(r=
   // time up
   await fetch(BASE+'/__time?add=130000'); await sleep(13500);
   ok(await p.isVisible('#gate') && (await p.textContent('#gate')).includes("Time's up"),'time up screen'); await p.screenshot({path:SH+'/timeup.png'});
-  await post({action:'stop',pin:'guides2026'}); ok((await get()).rounds.length===1,'round archived');
+  await post({action:'stop',pin:'test-pin'}); ok((await get()).rounds.length===1,'round archived');
   // reload keeps sign-in and score
   await p.reload(); await sleep(800); ok(await p.evaluate(()=>G.name==='3/4 Ploy'&&G.score===37),'reload keeps name and score');
   // reset → new epoch → 0
-  await post({action:'reset',pin:'guides2026'}); await sleep(4800);
+  await post({action:'reset',pin:'test-pin'}); await sleep(4800);
   ok(await p.evaluate(()=>G.score===0&&Object.keys(S.ans).length===0),'reset: score 0 and questions fresh');
   ok(!(await p.textContent('#gate')).includes("Time's up"),'reset: back to waiting');
   // change name

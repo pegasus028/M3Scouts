@@ -5,11 +5,11 @@
      timer      {startMs, expirationMs, running, minutes, archived}
      epoch      raised by Reset; a student with an older epoch starts again at 0
      H          past rounds, newest first (max 40): {id, endedMs, minutes, n, top:[{name, score, accuracy}]}
-     PIN        teacher passcode (default below; change it from the leaderboard console)
+     PIN        teacher passcode (set privately; change it from the leaderboard console). Never put it in this file.
 */
-var VERSION = '2026-11-30a';
+var VERSION = '2026-11-30b';
 var P = PropertiesService.getScriptProperties();
-var DEFAULT_PIN = 'guides2026';
+var DEFAULT_PIN = (typeof TEACHER_PIN !== 'undefined') ? TEACHER_PIN : '';   // TEACHER_PIN: only in the test mock
 
 function out(o){ return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function J(s, d){ try { return s ? JSON.parse(s) : d; } catch (e) { return d; } }
@@ -18,7 +18,7 @@ function k_(n){ return 'T:' + nm_(n).toLowerCase(); }
 function timer_(all){ var t = J(all ? all.timer : P.getProperty('timer'), null) || {startMs: 0, expirationMs: 0, running: false, minutes: 0};
   if (t.running && t.expirationMs && Date.now() > t.expirationMs) t.running = false; return t; }
 function epoch_(){ return P.getProperty('epoch') || '1'; }
-function pinOk_(p){ return String(p || '') === String(P.getProperty('PIN') || DEFAULT_PIN); }
+function pinOk_(p){ var want = String(P.getProperty('PIN') || DEFAULT_PIN || ''); return !!want && String(p || '') === want; }
 function players_(all){ var a = []; for (var k in all) if (k.indexOf('T:') === 0) { var r = J(all[k], null); if (r) a.push(r); } return a; }
 function sorted_(a){ return a.slice().sort(function(x, y){ return (y.score - x.score) || (y.accuracy - x.accuracy) || ((x.lastMs || 0) - (y.lastMs || 0)); }); }
 function wins_(H){ var w = {}; H.forEach(function(h){ if (h.top && h.top[0] && h.top[0].score > 0) w[h.top[0].name] = (w[h.top[0].name] || 0) + 1; }); return w; }

@@ -15,7 +15,7 @@ function makeBackend(){
     LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})},
     ContentService:{MimeType:{JSON:'json'}, createTextOutput:s=>({s, setMimeType(){ return this; }})} };
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(__dirname,'..','apps-script','Code.gs'),'utf8'),ctx);
+  vm.runInContext("var TEACHER_PIN='test-pin';\n"+fs.readFileSync(path.join(__dirname,'..','apps-script','Code.gs'),'utf8'),ctx);   // test-only passcode
   return { get:(params)=>ctx.doGet({parameter:params||{}}).s, post:(body)=>ctx.doPost({postData:{contents:typeof body==='string'?body:JSON.stringify(body)}}).s,
            addTime:ms=>{ skew+=ms; }, now:()=>FakeDate.now(), store, ctx };
 }
