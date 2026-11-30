@@ -290,7 +290,7 @@ const DATA = {
    "q": "How do we do it safely, as a team?",
    "pts": [
     "A teacher or adult leader is always with us. Stay away from water and roads.",
-    "Never work alone: stay with your buddy. Bring gloves, a hat, water and a first-aid kit.",
+    "Never work alone: stay with your buddy. Bring gloves, a hat, drinking water and a first-aid kit.",
     "Do not touch broken glass or needles: tell the adult. Wash your hands afterwards.",
     "Keep evidence: a count sheet, and photos only with permission."
    ]
@@ -795,7 +795,7 @@ const DATA = {
    "id": "G5",
    "q": "Clean-air (PM2.5) awareness campaign at school. Which goal is the SMARTest?",
    "o": [
-    "We will make everybody in Bangkok understand PM2.5 and change their habits at once.",
+    "We will make everybody in Bangkok understand PM2.5 and change their habits today.",
     "By 31 January, we will give a two-minute PM2.5 talk in each M1 classroom.",
     "By 31 January, we will give a two-minute talk on school uniform rules in each M1 room.",
     "We will talk about PM2.5 at school sometimes, when we are free."
@@ -833,7 +833,7 @@ const SAFETY = [
   "Parents’ permission for every member",
   "We stay away from water and roads",
   "Nobody works alone: buddy pairs",
-  "Gloves, hats, water and a first-aid kit",
+  "Gloves, hats, drinking water and a first-aid kit",
   "We do not touch broken glass or needles: we tell the adult",
   "We wash our hands afterwards",
   "Students never handle money without a teacher",
@@ -844,7 +844,7 @@ const REFLECT = [
   {id:"well", q:"What went well?", help:"Think about your goal, your team and the people you helped."},
   {id:"change", q:"What would we change next time?", help:"One or two things you would do differently, and why."},
   {id:"community", q:"What did we learn about our community?", help:"What did you learn about the need and the people?"},
-  {id:"selves", q:"What did we learn about ourselves?", help:"New skills, feelings, or something that surprised you."}
+  {id:"selves", q:"What did we learn about ourselves?", help:"New skills, feelings, or something that surprised you. Write a full sentence for each question."}
 ];
 const MODS = {
   learn:{name:"Learn the 5 steps", sub:"5 step cards and 5 checks", items:DATA.learn},
@@ -858,7 +858,7 @@ const KEY = "ppp-m3-v1";
 const mem = {};
 const store = {
   get(k){ try{ const v = window.localStorage.getItem(k); return v === null ? (k in mem ? mem[k] : null) : v; }catch(e){ return k in mem ? mem[k] : null; } },
-  set(k,v){ mem[k] = v; try{ window.localStorage.setItem(k,v); }catch(e){} }
+  set(k,v){ mem[k] = v; try{ window.localStorage.setItem(k,v); this.ok = true; }catch(e){ this.ok = false; } }
 };
 function blank(){ return {xp:0, combo:0, ans:{}, flips:{}, best:{}, plan:{}, refl:{}, badges:{}, pos:{}, xpOnce:{}}; }
 let S = blank();
@@ -915,7 +915,7 @@ const BADGES = [
   {id:"trail", name:"Trail Finder", desc:"Finish all 5 Learn checks", test:()=>modState("learn").complete},
   {id:"words", name:"Word Keeper", desc:"Open all 12 word cards and finish the matching quiz", test:()=>Object.keys(S.flips).length>=12 && modState("match").complete},
   {id:"planner", name:"Patrol Planner", desc:"Fill in at least 11 of the 13 plan sections", test:()=>planFilled()>=11},
-  {id:"champion", name:"Community Champion", desc:"Two stars or more in every activity, a full plan and all 4 reflections", test:()=>["learn","match","detective","goals"].every(m=>(S.best[m]||0)>=2) && planFilled()>=11 && reflFilled()===4}
+  {id:"champion", name:"Community Champion", desc:"Two stars or more in every activity, 11 or more plan sections and all 4 reflections", test:()=>["learn","match","detective","goals"].every(m=>(S.best[m]||0)>=2) && planFilled()>=11 && reflFilled()===4}
 ];
 function badgeSVG(i, got){
   const fill = got ? "#F5B700" : "#E3EBE9", st = got ? "#0E4A4C" : "#9DB3B0";
@@ -1248,7 +1248,7 @@ function viewPlan(){
       const before = planFilled();
       S.plan[k] = inp.type==="checkbox" ? inp.checked : inp.value; save();
       $("#preview",el).innerHTML = previewHTML();
-      $("#saved",el).textContent = "Saved on this device.";
+      $("#saved",el).textContent = store.ok===false ? "Not saved: this browser blocks saving. Copy or print before you close." : "Saved on this device.";
       const after = planFilled();
       if(after>before && !S.xpOnce["plan"+after]){ S.xpOnce["plan"+after]=1; addXP(5, `Plan section ${after}/13`); }
       checkBadges();
@@ -1285,7 +1285,7 @@ function viewReflect(){
     t.value = S.refl[t.dataset.r]||"";
     t.addEventListener("input",()=>{
       S.refl[t.dataset.r]=t.value; save();
-      $("#rpreview",el).innerHTML=reflectHTML(); $("#rsaved",el).textContent="Saved on this device.";
+      $("#rpreview",el).innerHTML=reflectHTML(); $("#rsaved",el).textContent = store.ok===false ? "Not saved: this browser blocks saving. Copy or print before you close." : "Saved on this device.";
       if(t.value.trim().length>=10) once("refl-"+t.dataset.r, 5, "Reflection written");
       checkBadges();
     });
@@ -1320,7 +1320,7 @@ function route(){
   document.title = (tab==="home" ? "" : TABS.find(t=>t[0]===tab)[1]+" – ") + "Patrol Project Planner";
 }
 window.addEventListener("hashchange", route);
-window.addEventListener("beforeunload", saveNow);
+window.addEventListener("beforeunload", saveNow); window.addEventListener("pagehide", saveNow); document.addEventListener("visibilitychange", ()=>{ if(document.hidden) saveNow(); });
 route();
 </script>
 </body>
